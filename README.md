@@ -74,7 +74,7 @@ We plan to meet regularly to discuss progress, solve problems, and make sure our
 
 During our first meeting, we introduced ourselves and discussed our programming experience, strengths, and interests. We brainstormed possible project ideas and decided to create TripPact because we wanted to build something practical that could make planning vacations with friends easier.
 
-We agreed on five main features: user authentication and trip rooms, shared packing and to-do lists, multi-currency expense splitting, itinerary and a ctivity voting, and destination weather recommendations. We also selected Frankfurter and Open-Meteo as our external APIs.
+We agreed on five main features: user authentication and trip rooms, shared packing and to-do lists, multi-currency expense splitting, itinerary and activity voting, and destination weather recommendations. We also selected Frankfurter and Open-Meteo as our external APIs.
 
 Based on our experience and interests, we divided the features among our five members. We also discussed setting up the GitHub repository, deploying the initial Spring Boot application on Render, and using Discord for communication.
 
@@ -110,7 +110,7 @@ For our next meeting, we plan to research how to approach and implement our assi
 ### Run locally
 
 ```bash
-git clone https://github.com/<your-username>/trippact.git
+git clone https://github.com/fntmz/trippact
 cd trippact
 ./mvnw spring-boot:run
 ```
@@ -155,7 +155,3 @@ trippact/
 2. Create a feature branch (`git checkout -b feature/your-feature`)
 3. Commit your changes
 4. Push to your branch and open a pull request
-
-## License
-
-Add a license of your choice here (e.g. MIT).
