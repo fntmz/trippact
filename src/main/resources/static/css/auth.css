@@ -1,0 +1,56 @@
+body {
+    background: #2d273b;
+    color: white;
+}
+
+.box {
+    width: 100%;
+    max-width: 380px;
+    margin: 60px auto;
+    padding: 0 16px;
+}
+
+h1 {
+    font-size: 42px;
+}
+
+.form-control {
+    background: #3c364d;
+    border: 0;
+    color: white;
+    padding: 14px 18px;
+}
+
+.form-control::placeholder {
+    color: #918b9e;
+}
+
+.form-control:focus {
+    background: #3c364d;
+    color: white;
+    box-shadow: 0 0 0 1px #a98cff;
+}
+
+.btn-purple {
+    background: #7355c5;
+    color: white;
+}
+
+.btn-purple:hover {
+    background: #6549b3;
+    color: white;
+}
+
+a {
+    color: #b8a6df;
+}
+
+.auth-description {
+    color: #bdb6ca;
+}
+
+.auth-error {
+    background: #e63946;
+    color: white;
+    border: 0;
+}

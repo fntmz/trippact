@@ -1,0 +1,41 @@
+body {
+    background: #eee5ff;
+    color: #2d273b;
+}
+
+.container {
+    max-width: 1000px;
+}
+
+.site-header,
+.btn-purple {
+    background: #7355c5;
+    color: white;
+}
+
+h1,
+h2,
+h3 {
+    color: #543593;
+}
+
+.card {
+    border: 1px solid #d8c7ef;
+    border-radius: 12px;
+}
+
+.form-control {
+    background: #faf7ff;
+    border-color: #d8cfe5;
+}
+
+.form-control:focus {
+    border-color: #7355c5;
+    box-shadow: 0 0 0 3px #7355c526;
+}
+
+.btn-purple:hover,
+.btn-purple:focus-visible {
+    background: #6549b3;
+    color: white;
+}
