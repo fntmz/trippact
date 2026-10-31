@@ -1,6 +1,7 @@
 body {
     font-family: 'Roboto', sans-serif;
-    background: #fdfcfd;
+    background: linear-gradient(180deg, #eef3ff 0, #fdfcfd 400px);
+    min-height: 100vh;
     color: #000;
 }
 
@@ -57,8 +58,8 @@ a {
 .card {
     background: #fff;
     border: 1px solid #e8e6eb;
-    border-radius: 12px;
-    box-shadow: 0 4px 18px #24385b06;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px #24385b08;
 }
 
 .form-label {
@@ -70,31 +71,11 @@ a {
     border-radius: 8px;
 }
 
-.room-summary {
-    border-top: 3px solid #5282e9;
-}
-
-.trip-code {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    background: #e8efff;
-    color: #2a4bc4;
-    font-family: monospace;
-    letter-spacing: 2px;
-    overflow-wrap: anywhere;
-}
-
 .list-group-item {
+    background: transparent;
     border-color: #e8e6eb;
     padding-top: 14px;
     padding-bottom: 14px;
-}
-
-.room-danger-zone {
-    border-top: 1px solid #e8e6eb;
-    padding-top: 20px;
 }
 
 .form-control {
@@ -114,7 +95,7 @@ a {
     box-shadow: 0 0 0 3px #5282e940;
 }
 
-.btn-blue {
+.btn-gray {
     --bs-btn-bg: #e8e6eb;
     --bs-btn-color: #000;
     --bs-btn-border-color: #e8e6eb;
@@ -125,20 +106,6 @@ a {
     --bs-btn-active-color: #000;
     --bs-btn-active-border-color: #ccc8d2;
     --bs-btn-focus-shadow-rgb: 111, 110, 114;
-    padding: 8px 16px;
-    font-weight: 700;
-}
-
-.btn-outline-blue {
-    --bs-btn-color: #2a4bc4;
-    --bs-btn-border-color: #5282e9;
-    --bs-btn-hover-bg: #5282e9;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-border-color: #5282e9;
-    --bs-btn-active-bg: #2a4bc4;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-border-color: #2a4bc4;
-    --bs-btn-focus-shadow-rgb: 82, 130, 233;
     padding: 8px 16px;
     font-weight: 700;
 }
@@ -185,75 +152,9 @@ a {
     border: 0;
 }
 
-/* Shared layout details for trip planning pages. */
-body {
-    background: linear-gradient(180deg, #eef3ff 0, #fdfcfd 400px);
-    min-height: 100vh;
-}
-
-.page-intro {
-    margin-bottom: 32px;
-    padding-top: 8px;
-}
-
-.eyebrow {
-    color: #2a4bc4;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-}
-
-.card {
-    border-radius: 18px;
-    box-shadow: 0 8px 28px #24385b08;
-}
-
-.action-card {
-    border-top: 3px solid #5282e9;
-}
-
-.action-card h2 {
-    font-weight: 600;
-    margin-bottom: 12px;
-}
-
-.action-card button {
-    margin-top: auto;
-}
-
-.trip-card {
-    transition: box-shadow 160ms ease, border-color 160ms ease;
-}
-
-.trip-card:hover,
-.trip-card:focus-within {
-    border-color: #5282e9;
-    box-shadow: 0 10px 30px #24385b12;
-}
-
-.room-summary {
-    background: linear-gradient(120deg, #fff 45%, #edf2ff);
-}
-
-.list-group-item {
-    background: transparent;
-}
-
 @media (max-width: 575.98px) {
     main.container {
         padding-top: 28px !important;
         padding-bottom: 28px !important;
-    }
-
-    .trip-code {
-        letter-spacing: 1px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .trip-card {
-        transition: none;
     }
 }

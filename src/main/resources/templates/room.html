@@ -51,7 +51,7 @@
                 <form th:action="@{/rooms/{id}/destination(id=${room.id})}" method="post" class="mb-4">
                     <label for="destination" class="form-label">Destination</label>
                     <input class="form-control mb-3" type="text" id="destination" name="destination" th:value="${room.destination}" required>
-                    <button type="submit" class="btn btn-blue">Edit destination</button>
+                    <button type="submit" class="btn btn-gray">Edit destination</button>
                 </form>
                 <form th:action="@{/rooms/{id}/delete(id=${room.id})}" method="post">
                     <p class="text-muted">Deleting this room removes it for everyone.</p>

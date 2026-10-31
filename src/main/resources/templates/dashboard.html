@@ -30,7 +30,7 @@
                     <label for="tripCode" class="form-label">Trip Code</label>
                     <input id="tripCode" name="tripCode" type="text" class="form-control mb-3"
                         placeholder="e.g. ABC123" required>
-                    <button type="submit" class="btn btn-blue w-100">Join Room</button>
+                    <button type="submit" class="btn btn-gray w-100">Join Room</button>
                 </form>
             </section>
             <section class="col-md-6" aria-labelledby="create-heading">
@@ -43,7 +43,7 @@
                     <label for="roomDestination" class="form-label">Destination</label>
                     <input id="roomDestination" name="destination" type="text" class="form-control mb-3"
                         placeholder="e.g. Vancouver" required>
-                    <button type="submit" class="btn btn-blue w-100">Create Room</button>
+                    <button type="submit" class="btn btn-gray w-100">Create Room</button>
                 </form>
             </section>
         </div>
@@ -57,7 +57,7 @@
                 <div class="col-md-6 col-lg-4" th:each="room : ${rooms}">
                     <article class="card h-100 p-4">
                         <h3 class="h5 text-break mb-3" th:text="${room.name}">Trip Name</h3>
-                        <a class="btn btn-blue mt-auto" th:href="@{/rooms/{id}(id=${room.id})}"
+                        <a class="btn btn-gray mt-auto" th:href="@{/rooms/{id}(id=${room.id})}"
                         th:attr="aria-label=|Open room: ${room.name}|">Open Room</a>
                     </article>
                 </div>
