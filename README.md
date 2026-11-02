@@ -1,48 +1,270 @@
 # TripPact
 
-A group trip planner built with Java 25 and Spring Boot.
+**Plan group trips in one place.**
 
-## Run with Docker
+TripPact is a web app that helps university students and friends organize trips together. Instead of juggling Google Docs for itineraries, group chats for packing lists, and Splitwise for costs, TripPact brings everything into a single browser-based tool.
 
-Install and start a Docker-compatible container engine, such as Docker Desktop.
-Docker supplies Java 25 and Maven during the build, so you do not need them
-installed locally to use these commands.
+## Project Abstract
 
-From the project root:
+Planning a group trip can be stressful when everyone has different schedules, preferences, and responsibilities. Keeping track of shared expenses, deciding on activities, and organizing what everyone needs to bring can become difficult when information is spread across different apps.
 
-```sh
+TripPact aims to make group travel easier by combining trip planning, expense splitting, packing lists, activity voting, and weather forecasts into one platform. Users can create shared trips, invite friends, and work together to organize their vacation. The web application is designed to save time, reduce confusion, and make planning more enjoyable for everyone.
+
+## Why TripPact?
+
+| Problem with the usual tools | How TripPact fixes it |
+| --- | --- |
+| Google Docs itineraries have no interactive voting | Collaborative voting board for activities, destinations, and plans |
+| Group chats lead to duplicate items and forgotten necessities | Shared packing list the whole group can see and claim items from |
+| Free expense trackers don't convert foreign currencies alongside the itinerary | Live multi-currency expense splitting |
+| Checking the weather means switching apps | Built-in weather forecast for your destination |
+
+## Problems and Existing Solutions
+Most groups currently use a mix of Google Docs, spreadsheets, messaging apps, and expense trackers to plan vacations. While these tools work individually, switching between them can be inconvenient and important information can get lost.
+
+Apps like Splitwise help with shared expenses, while Wanderlog offers collaborative itineraries and other travel planning tools. However, TripPact aims to focus on group coordination by combining activity voting, packing responsibilities, currency conversion, and weather-based packing suggestions in one place.
+
+## Features
+
+TripPact will have five main epics. Each one focuses on a different part of planning a group vacation.
+
+### 1. User Authentication & Trip Rooms
+
+Users can create an account, log in, and create or join shared trips. Each trip will have its own room containing the group's itinerary, packing list, expenses, and weather information. Members can join using a trip code or invitation link, making it easy to organize multiple trips with different groups.
+
+### 2. Shared Packing & To-Do List
+
+Group members can create a shared packing list, add items, and claim responsibility for bringing them. For example, one person can claim the tent while another brings the first-aid kit. Members can also add tasks such as booking accommodation or buying tickets and mark them as completed. This helps avoid duplicate items and forgotten responsibilities.
+
+### 3. Multi-Currency Expense Splitter
+
+Users can record shared expenses, select who paid, and choose who should split the cost. TripPact will calculate how much each person owes and keep track of the group's balances. The Frankfurter API will be used to convert expenses made in foreign currencies into Canadian dollars, making it easier to split costs when travelling internationally.
+
+### 4. Itinerary & Activity Voting
+
+Group members can suggest activities, choose dates, and vote on what they want to do. For example, if some members want to visit a museum while others prefer an amusement park, everyone can vote before making a decision. Selected activities can then be added to a shared daily itinerary so the group can keep track of their plans.
+
+### 5. Destination Weather & Packing Advisor
+
+TripPact will display weather forecasts for the group's destination using the Open-Meteo API. Based on temperature and precipitation, the app will also suggest useful items to pack. For example, rainy weather might trigger a reminder to bring an umbrella, while colder temperatures could suggest bringing a jacket. Forecast-based suggestions will be available when the trip dates are within the API's forecast range.
+
+## API Integration
+
+TripPact will use two external REST APIs to support its main features. Both APIs provide data through HTTP/HTTPS requests in JSON format and can be integrated with our Spring Boot backend.
+
+**Frankfurter API:** Provides foreign exchange reference rates that TripPact will use to convert expenses into Canadian dollars. The API is free and does not require registration or an API key. This will support our multi-currency expense splitter without having to maintain exchange-rate data ourselves.
+
+Documentation: https://frankfurter.dev/
+
+**Open-Meteo API:** Provides weather forecasts based on a destination's coordinates, including temperature and precipitation. TripPact will use this information to display destination weather and suggest packing items. The API offers free non-commercial access without requiring an API key. We will also need to determine the coordinates of each destination to retrieve its forecast.
+
+Documentation: https://open-meteo.com/en/docs
+
+## Team Organization
+
+Our group consists of five members, with each person taking responsibility for one of TripPact's main features. This gives everyone a clear area to work on while allowing us to collaborate on shared components and testing. We will use GitHub to manage our code and track individual contributions, and Discord to communicate and coordinate meetings.
+
+We plan to meet regularly to discuss progress, solve problems, and make sure our features work together.
+
+## First Group Meeting
+
+**Date:** October 17, 2026
+
+**Meeting Format:** Discord
+
+During our first meeting, we introduced ourselves and discussed our programming experience, strengths, and interests. We brainstormed possible project ideas and decided to create TripPact because we wanted to build something practical that could make planning vacations with friends easier.
+
+We agreed on five main features: user authentication and trip rooms, shared packing and to-do lists, multi-currency expense splitting, itinerary and activity voting, and destination weather recommendations. We also selected Frankfurter and Open-Meteo as our external APIs.
+
+Based on our experience and interests, we divided the features among our five members. We also discussed setting up the GitHub repository, deploying the initial Spring Boot application on Render, and using Discord for communication.
+
+**Assigned Responsibilities:**
+
+Each group member will take responsibility for one major feature of TripPact, along with a general development role based on their interests and strengths.
+
+- **Jad (Backend):** Epic 1 – User Authentication & Trip Rooms. Responsible for user login, account creation, and creating or joining shared trips.
+- **Joseph (Editor):** Epic 2 – Shared Packing & To-Do List. Responsible for creating shared checklists where members can claim items, assign tasks, and track completion.
+- **Tony (API):** Epic 3 – Multi-Currency Expense Splitter. Responsible for tracking shared expenses, calculating balances, and integrating the Frankfurter API for currency conversion.
+- **Tom (Frontend):** Epic 4 – Itinerary & Activity Voting. Responsible for allowing users to propose activities, vote on suggestions, and organize daily itineraries.
+- **Jake (DevOps):** Epic 5 – Destination Weather & Packing Advisor. Responsible for integrating the Open-Meteo API, displaying weather forecasts, and providing packing recommendations.
+
+While each member has an assigned feature, we will also work together on testing, integration, and other tasks throughout development.
+
+For our next meeting, we plan to research how to approach and implement our assigned features, review our setup progress, and discuss how the different features will work together. We will also identify potential challenges and decide on our first development tasks.
+
+## Tech Stack
+
+- Java 25
+- Spring Boot 4.1.1
+- Maven
+- Docker
+
+## Getting Started
+
+### Prerequisites
+
+- JDK 25
+- Maven 3.9+ (or use the included Maven wrapper)
+- Docker (optional, for containerized runs)
+
+### Run locally
+
+```bash
+git clone https://github.com/fntmz/trippact
+cd trippact
+./scripts/run-local.sh
+```
+
+The app will be available at [http://localhost:8080](http://localhost:8080).
+
+### Build a JAR
+
+```bash
+./mvnw clean package
+java -jar target/*.jar
+```
+
+### Run with Docker
+
+```bash
 docker build -t trippact .
-docker run --rm --name trippact -p 8080:8080 trippact
+docker run -p 8080:8080 trippact
 ```
 
-The server listens at <http://localhost:8080>. There are no application pages or
-controllers yet, so the starter currently returns HTTP 404 at `/`. The startup
-logs confirm when Spring Boot is running. Press Ctrl+C to stop the container.
+## Configuration
 
-Rebuild the image after changing application code. The build runs the existing
-tests before packaging the application. A failing test stops the build.
+Settings live in `src/main/resources/application.properties`. Any API keys or secrets (for example, for weather or currency data) should be supplied through environment variables rather than committed to the repo.
 
-The Dockerfile uses two stages: a Java 25 JDK builds the application with the
-Maven wrapper, and a Java 25 JRE runs the packaged JAR as a non-root user.
-`.dockerignore` excludes local build output, Git history, editor files, and
-common secret files from the build context.
+## Project Structure
 
-To test a different server port, such as the port Render supplies:
-
-```sh
-docker run --rm --name trippact -e PORT=10000 -p 8080:10000 trippact
+```
+trippact/
+├── src/
+│   ├── main/
+│   │   ├── java/com/trippact/
+│   │   └── resources/
+│   └── test/
+├── Dockerfile
+├── pom.xml
+└── README.md
 ```
 
-The local URL remains <http://localhost:8080>; the application listens on port
-10000 inside the container. `PORT` defaults to 8080 when unset.
+## Contributing
 
-## Render deployment
+1. Fork the repo
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit your changes
+4. Push to your branch and open a pull request
 
-Create a Render web service connected to this repository and select **Docker**
-as the language. Use the root `Dockerfile` and the default Docker command.
-The application binds to `0.0.0.0` and reads Render's `PORT` environment variable.
-See the [Render Docker documentation](https://render.com/docs/docker) and
-[port binding requirements](https://render.com/docs/web-services#port-binding).
+## Jad's Local Epic 1 Prototype
 
-The current application has no database integration. Add database configuration
-and a local PostgreSQL service when persistence is implemented.
+This branch provides a disposable test implementation of registration, email/password login,
+logout, user/admin views, and trip rooms. The plain Thymeleaf pages are for testing before
+the team's frontend and database are integrated. The other four epics are not implemented here.
+No shared database or external authentication service is required.
+
+### Start and stop
+
+Use **JDK 25** (`java -version`), then run:
+
+```bash
+./scripts/run-local.sh
+```
+
+Open [http://localhost:8080](http://localhost:8080). The script enables the `local` profile
+and explicitly binds to `127.0.0.1`, overriding the root configuration's deployment binding.
+Stop it with Ctrl+C. If port 8080 is busy, use `PORT=8081 ./scripts/run-local.sh`.
+
+Alternatively, after `./mvnw clean package`:
+
+```bash
+java -jar target/trippact-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.address=127.0.0.1
+```
+
+The `local` profile is required for the persistent test database and seeded admin. Starting
+without it uses an ephemeral embedded database and does not seed the demo admin. These
+settings and credentials are for local testing; deployment and the team's database are
+separate work.
+
+### Test accounts and permissions
+
+| Type | Email | Password | Landing page |
+| --- | --- | --- | --- |
+| Local demo admin | `admin@trippact.local` | `TripPactDemo123!` | `/admin` |
+| Regular user | Register your own test email | Choose your own test password | `/dashboard` |
+
+Registration collects display name, email, password, and password confirmation. Emails
+are trimmed and lowercased, and cannot be reused. Passwords require at least eight characters
+and at most 72 UTF-8 bytes; passwords are stored as BCrypt hashes. Password fields are
+never repopulated after a validation error. Public registration always creates a `USER`,
+even if the request includes an admin role.
+
+The admin overview lists users and trip summaries without editing controls, password hashes,
+or invitation codes. Admins can use **My trips** to create or join trips, but still need
+membership to open any trip room. Trip creators are `ORGANIZER`s; joining users are `MEMBER`s.
+Only the organizer's room view includes the invitation code/link. Repeated joins are safe.
+
+The admin seed runs only under the `local` profile and only creates the account if its email
+does not already exist. Restarting does not reset passwords or promote existing accounts.
+
+### Browser routes and form fields
+
+| Method | Route | Fields / behavior |
+| --- | --- | --- |
+| GET | `/register` | Registration form |
+| POST | `/register` | `displayName`, `email`, `password`, `passwordConfirmation` |
+| GET | `/login` | Login form; generic credential errors |
+| POST | `/login` | `email`, `password`; establishes a session and changes its ID |
+| POST | `/logout` | Invalidates the session and clears the session cookie |
+| GET | `/dashboard` | Your trips, create form, join form |
+| GET | `/admin` | Read-only overview; requires `ADMIN` |
+| POST | `/trips` | `name`, `destination`; creates the trip and organizer membership |
+| GET | `/trips/{id}` | Trip details and members; requires membership |
+| GET | `/join/{code}` | Invitation confirmation; login required; does not join automatically |
+| POST | `/trips/join` | `code`; joins once and redirects to the room |
+
+Every POST requires the session's CSRF token. Thymeleaf adds it to the browser forms
+automatically. HTTP clients must fetch a form first and submit its hidden `_csrf` field
+with the same session cookie. Authentication uses an HttpOnly, SameSite=Lax session cookie;
+sessions expire after 30 minutes of inactivity. Invitation links survive the login flow,
+so a logged-out invitee returns to the confirmation page after logging in. When a new
+invitee registers first, they can then log in in the same browser session to continue.
+
+### Manual walkthrough
+
+1. Register a regular user and log in. Create a trip with a name and destination.
+2. Copy its invitation code or the address of the invitation link, then log out.
+3. Register a second user. Open the invitation link while logged out, log in, and confirm
+   joining. Check that both users appear in the room and joining again adds no duplicate.
+4. Log in as the demo admin. Check the user/trip overview. A trip room is inaccessible
+   until this account also joins it through its code or invitation.
+5. As a regular user, visit `/admin` and confirm access is denied. As an unrelated user,
+   visit another trip's room URL and confirm it is unavailable.
+6. Log out and verify protected pages require login. Stop and restart the app, then verify
+   accounts, trips, and memberships are still present. You will need to log in again.
+
+### Local database and reset
+
+The file database lives at `.local/trippact.mv.db`, relative to the project root. `.local/`
+is ignored by Git and is not shared with other branches. H2's browser console is disabled.
+Only run one app instance against this file at a time.
+
+To reset **only this disposable prototype's data**, stop the app and delete
+`.local/trippact.mv.db` and `.local/trippact.trace.db` if present. Restarting creates an
+empty database and the demo admin again. Hibernate's `update` schema setting is a local
+prototype convenience; it is not a shared-database migration strategy.
+
+### Automated checks
+
+With JDK 25:
+
+```bash
+./mvnw test
+./mvnw clean package
+```
+
+Tests explicitly enable the `test` profile and use an in-memory H2 database. They never use
+the `.local/` database or demo seed. Coverage includes validation, email normalization,
+password hashing, role escalation attempts, real login/logout sessions, CSRF, dashboard
+authorization, invitation confirmation, concurrent/repeated joining, membership isolation,
+and escaped user-supplied text.

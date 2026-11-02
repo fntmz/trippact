@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Create an account')}"></head>
+<body>
+<main class="auth">
+    <a class="brand" th:href="@{/}">TripPact</a>
+    <h1>Create an account</h1>
+    <form th:action="@{/register}" th:object="${registerForm}" method="post">
+        <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
+            <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+        </div>
+        <label for="displayName">Display name</label>
+        <input id="displayName" th:field="*{displayName}" autocomplete="nickname" maxlength="80" required>
+        <label for="email">Email</label>
+        <input id="email" th:field="*{email}" type="email" autocomplete="username" maxlength="254" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="passwordHelp">
+        <small id="passwordHelp">At least 8 characters, up to 72 UTF-8 bytes.</small>
+        <label for="passwordConfirmation">Confirm password</label>
+        <input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required>
+        <button type="submit">Create account</button>
+    </form>
+    <p>Already registered? <a th:href="@{/login}">Log in</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

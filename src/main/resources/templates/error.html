@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Request could not be completed')}"></head>
+<body>
+<main class="auth">
+    <a class="brand" th:href="@{/}">TripPact</a>
+    <h1 th:text="${status == 404 ? 'Page not found' : (status == 403 ? 'Access denied' : 'Unable to complete request')}"></h1>
+    <p th:if="${status == 404}">This page or invitation is unavailable, or you do not belong to this trip.</p>
+    <p th:if="${status == 403}">You do not have access, or your form expired. Reload the page and try again.</p>
+    <p><a th:href="@{/dashboard}">My trips</a> · <a th:href="@{/login}">Log in</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My trips')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>My trips</h1>
+    <p>Welcome, <strong th:text="${currentUser.displayName()}"></strong>.</p>
+    <p th:if="${trips.isEmpty()}">Your trips will appear here. Create a trip or join one with an invitation.</p>
+    <ul class="trip-list" th:unless="${trips.isEmpty()}">
+        <li th:each="trip : ${trips}">
+            <a th:href="@{/trips/{id}(id=${trip.id()})}" th:text="${trip.name()}"></a>
+            <span th:text="${trip.destination()}"></span>
+            <small th:text="${trip.role()}"></small>
+        </li>
+    </ul>
+    <div class="columns">
+        <section class="card">
+            <h2>Create a trip</h2>
+            <form th:action="@{/trips}" th:object="${tripForm}" method="post">
+                <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
+                    <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+                </div>
+                <label for="name">Trip name</label>
+                <input id="name" th:field="*{name}" maxlength="100" required>
+                <label for="destination">Destination</label>
+                <input id="destination" th:field="*{destination}" maxlength="150" required>
+                <button type="submit">Create trip</button>
+            </form>
+        </section>
+        <section class="card">
+            <h2>Join a trip</h2>
+            <form th:action="@{/trips/join}" th:object="${joinForm}" method="post">
+                <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
+                    <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+                </div>
+                <label for="code">Invitation code</label>
+                <input id="code" th:field="*{code}" maxlength="32" spellcheck="false" autocomplete="off" required>
+                <button type="submit">Join trip</button>
+            </form>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

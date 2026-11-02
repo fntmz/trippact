@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Admin overview')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>Admin overview</h1>
+    <p>A read-only overview of registered users and trips. Use <a th:href="@{/dashboard}">My trips</a> to create or join a room.</p>
+    <h2>Users <small th:text="'(' + ${users.size()} + ')' "></small></h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+            <tbody><tr th:each="user : ${users}">
+                <td th:text="${user.displayName()}"></td>
+                <td th:text="${user.email()}"></td>
+                <td th:text="${user.role()}"></td>
+            </tr></tbody>
+        </table>
+    </div>
+    <h2>Trips <small th:text="'(' + ${trips.size()} + ')' "></small></h2>
+    <p th:if="${trips.isEmpty()}">No trips have been created yet.</p>
+    <div class="table-wrap" th:unless="${trips.isEmpty()}">
+        <table>
+            <thead><tr><th>Trip</th><th>Destination</th><th>Organizer</th><th>Members</th></tr></thead>
+            <tbody><tr th:each="trip : ${trips}">
+                <td th:text="${trip.name()}"></td>
+                <td th:text="${trip.destination()}"></td>
+                <td th:text="${trip.organizer()}"></td>
+                <td th:text="${trip.memberCount()}"></td>
+            </tr></tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>

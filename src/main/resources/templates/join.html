@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Join a trip')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>Join this trip?</h1>
+    <h2 th:text="${invitation.name()}"></h2>
+    <p th:text="${invitation.destination()}"></p>
+    <p>Join as <strong th:text="${currentUser.displayName()}"></strong>.</p>
+    <form th:action="@{/trips/join}" method="post">
+        <input type="hidden" name="code" th:value="${invitation.code()}">
+        <button type="submit">Confirm and join trip</button>
+    </form>
+    <p><a th:href="@{/dashboard}">Back to my trips</a></p>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+</body>
+</html>
