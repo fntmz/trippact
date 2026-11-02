@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - TripPact</title>
+</head>
+<body>
+
+    <h1>TripPact Admin Dashboard</h1>
+
+    <p th:if="${success}" th:text="${success}" style="color: green;"></p>
+    <p th:if="${error}" th:text="${error}" style="color: red;"></p>
+
+    <h2>Registered Users</h2>
+
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+        </tr>
+
+        <tr th:each="user : ${users}">
+            <td th:text="${user.id}"></td>
+            <td th:text="${user.displayName}"></td>
+            <td th:text="${user.email}"></td>
+            <td th:text="${user.role}"></td>
+        </tr>
+    </table>
+
+    <h2>Active Trip Rooms</h2>
+
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>Room Name</th>
+            <th>Destination</th>
+            <th>Trip Code</th>
+            <th>Action</th>
+        </tr>
+
+    <tr th:each="room : ${rooms}">
+        <td th:text="${room.id}"></td>
+        <td th:text="${room.name}"></td>
+        <td th:text="${room.destination}"></td>
+        <td th:text="${room.tripCode}"></td>
+        <td>
+            <form th:action="@{/admin/rooms/{id}/delete(id=${room.id})}"
+                method="post"
+                onsubmit="return confirm('Are you sure you want to delete this room?');">
+                <button type="submit">Delete Room</button>
+            </form>
+        </td>
+    </tr>
+    </table>
+</body>
+</html>
