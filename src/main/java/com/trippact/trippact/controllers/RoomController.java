@@ -26,11 +26,6 @@ public class RoomController {
         this.roomRepo = roomRepo;
     }
     //getting the create room page
-    @GetMapping("/rooms/create")
-    public String createRoom(Model model) {
-        model.addAttribute("room", new Room());
-        return "dashboard";
-    }
     @PostMapping("/rooms/create")
     public String creatingRoom(@RequestParam Map<String,String> roomData, HttpServletResponse response, HttpSession session) {
         String member = (String) session.getAttribute("username");
