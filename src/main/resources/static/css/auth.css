@@ -1,0 +1,57 @@
+body {
+    font-family: 'Roboto', sans-serif;
+    background: #fdfcfd;
+    color: rgb(0, 0, 0);
+}
+
+.box {
+    width: 100%;
+    max-width: 380px;
+    margin: 60px auto;
+    padding: 0 16px;
+}
+
+h1 {
+    font-size: 42px;
+}
+
+.form-control {
+    background: #e8e6eb;
+    border: 0;
+    color: rgb(0, 0, 0);
+    padding: 14px 18px;
+}
+
+.form-control::placeholder {
+    color: #414141;
+}
+
+.form-control:focus {
+    background: #e8e6eb ;
+    color: rgb(0, 0, 0);
+    box-shadow: none;
+}
+
+.btn-blue {
+    background: #5282e9;
+    color: white;
+}
+
+.btn-blue:hover {
+    background: #2a4bc4;
+    color: white;
+}
+
+a {
+    color: #b8a6df;
+}
+
+.auth-description {
+    color: #6f6e72;
+}
+
+.auth-error {
+    background: #e63946;
+    color: white;
+    border: 0;
+}
