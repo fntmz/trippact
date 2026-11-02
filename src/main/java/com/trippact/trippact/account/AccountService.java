@@ -23,7 +23,6 @@ public class AccountService {
         if (users.existsByEmail(form.getEmail())) {
             throw new EmailAlreadyRegisteredException();
         }
-        // The role comes from the server, never from registration form data.
         return users.saveAndFlush(new AppUser(form.getDisplayName(), form.getEmail(),
                 passwords.encode(form.getPassword()), AccountRole.USER));
     }
@@ -41,7 +40,6 @@ public class AccountService {
         return users.findAll(Sort.by("id")).stream().map(UserView::from).toList();
     }
 
-    // Only safe presentation fields are passed to views; password hashes stay in the service layer.
     public record UserView(Long id, String displayName, String email, AccountRole role) {
         static UserView from(AppUser user) {
             return new UserView(user.getId(), user.getDisplayName(), user.getEmail(), user.getRole());

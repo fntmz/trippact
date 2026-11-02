@@ -1,14 +1,15 @@
 package com.trippact.trippact.web;
 
 import com.trippact.trippact.account.AccountService;
+import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.RegisterForm;
 import jakarta.validation.Valid;
 import java.security.Principal;
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 @Controller
@@ -19,9 +20,21 @@ public class AuthController {
         this.accounts = accounts;
     }
 
-    @InitBinder("registerForm")
-    void registrationFields(WebDataBinder binder) {
-        binder.setAllowedFields("displayName", "email", "password", "passwordConfirmation");
+    @GetMapping("/")
+    String home(Principal principal) {
+        return accounts.view(principal.getName()).role() == AccountRole.ADMIN
+                ? "redirect:/admin" : "redirect:/dashboard";
+    }
+
+    @GetMapping({"/dashboard", "/admin"})
+    String dashboard(Principal principal, Model model) {
+        var currentUser = accounts.view(principal.getName());
+        model.addAttribute("currentUser", currentUser);
+        model.addAttribute("rooms", List.of());
+        if (currentUser.role() == AccountRole.ADMIN) {
+            model.addAttribute("users", accounts.listUsers());
+        }
+        return "dashboard";
     }
 
     @GetMapping("/login")

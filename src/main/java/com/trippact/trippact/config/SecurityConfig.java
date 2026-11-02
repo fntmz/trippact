@@ -54,7 +54,6 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout")
                     .invalidateHttpSession(true).clearAuthentication(true).deleteCookies("JSESSIONID"));
-        // CSRF protection stays enabled, including registration, login, joining, and logout.
         return http.build();
     }
 }

@@ -1,6 +1,8 @@
 HELP.md
 target/
 .local/
+# Local development helpers
+/scripts/
 .env
 .env.*
 !.env.example

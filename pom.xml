@@ -88,7 +88,7 @@
 							<rules>
 								<requireJavaVersion>
 									<version>[25,26)</version>
-									<message>TripPact requires JDK 25. Run ./scripts/mvn-java25.sh instead of ./mvnw, or set JAVA_HOME to your JDK 25 installation.</message>
+									<message>TripPact requires JDK 25. Set JAVA_HOME to your JDK 25 installation and ensure Maven uses it (check ./mvnw -version).</message>
 								</requireJavaVersion>
 							</rules>
 						</configuration>

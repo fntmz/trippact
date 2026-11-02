@@ -1,61 +1,71 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Trip Room', 'dashboard')}"></head>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trip Room | TripPact</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
+</head>
 <body>
-<header th:replace="~{fragments :: header}"></header>
+<header class="site-header">
+    <div class="container py-3 d-flex justify-content-between align-items-center">
+        <span class="h4 mb-2 text-black">TripPact</span>
+        <a class="text-black" href="dashboard.html" th:href="@{/dashboard}">Your rooms</a>
+    </div>
+</header>
 <main class="container pt-4 pb-5">
-    <div class="room-tools d-flex flex-wrap justify-content-center mb-2" role="group" aria-label="Trip planning tools coming soon">
-        <button type="button" class="btn room-tool-button" disabled>Itinerary</button>
-        <button type="button" class="btn room-tool-button" disabled>Voting</button>
-        <button type="button" class="btn room-tool-button" disabled>Packing &amp; Tasks</button>
-        <button type="button" class="btn room-tool-button" disabled>Expenses</button>
-        <button type="button" class="btn room-tool-button" disabled>Weather</button>
+    <div class="room-tools d-flex flex-wrap justify-content-center mb-4" role="group" aria-label="Trip planning tools">
+        <button type="button" class="btn room-tool-button">Itinerary</button>
+        <button type="button" class="btn room-tool-button">Voting</button>
+        <button type="button" class="btn room-tool-button">Packing &amp; Tasks</button>
+        <button type="button" class="btn room-tool-button">Expenses</button>
+        <button type="button" class="btn room-tool-button">Weather</button>
     </div>
-    <p class="text-muted small text-center mb-4">More trip planning tools are coming soon.</p>
     <div class="p-4 mb-4">
-        <h1 class="fw-semibold text-break" th:text="${trip.name()}">Trip Name</h1>
-        <p class="text-muted text-break" th:text="${trip.destination()}">Destination</p>
-        <p>Organizer: <strong th:text="${trip.organizer()}"></strong></p>
-        <div th:if="${trip.joinCode() != null}">
-            <p class="mb-1">Trip code: <code class="invite-code" th:text="${trip.joinCode()}"></code></p>
-            <p class="text-muted mb-0">Share this code or copy the address of this <a th:href="@{${invitationPath}}">invitation link</a>.</p>
-        </div>
+        <h1 class="fw-semibold text-break" th:text="${room.name}">Trip Name</h1>
+        <p class="text-muted" th:text="${room.destination}">Destination</p>
+        <p class="mb-1">Trip code: <b th:text="${room.tripCode}">ABC123</b></p>
+        <p class="text-muted mb-0">Share this code so your friends can join</p>
     </div>
-    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
     <div class="row g-4">
         <section class="col-md-6" aria-labelledby="members-heading">
             <div class="card p-4">
                 <h2 id="members-heading" class="h4 mb-3">Members</h2>
                 <ul class="list-group list-group-flush">
-                    <li class="list-group-item px-0 text-break" th:each="member : ${trip.members()}">
-                        <span th:text="${member.displayName()}">Member name</span>
-                        <span class="badge organizer-badge ms-2" th:text="${member.role()}"></span>
+                    <li class="list-group-item px-0 text-break" th:each="member : ${room.members}">
+                        <span th:text="|${member.firstName} ${member.lastName}|">Member name</span>
+                        <span class="badge organizer-badge ms-2" th:if="${member.id == room.ownerId}">Organizer</span>
                     </li>
                 </ul>
             </div>
         </section>
-        <section class="col-md-6" aria-labelledby="settings-heading" th:if="${trip.role().name() == 'ORGANIZER'}">
+        <section class="col-md-6" aria-labelledby="settings-heading" th:if="${room.ownerId == session.user.id}">
             <div class="card p-4">
                 <h2 id="settings-heading" class="h4 mb-3">Organizer Settings</h2>
-                <form th:action="@{/trips/{id}/destination(id=${trip.id()})}" th:object="${destinationForm}" method="post" class="mb-4">
-                    <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" role="alert">
-                        <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
-                    </div>
+                <form th:action="@{/rooms/{id}/destination(id=${room.id})}" method="post" class="mb-4">
                     <label for="destination" class="form-label">Destination</label>
-                    <input class="form-control mb-3" type="text" id="destination" th:field="*{destination}" maxlength="150" required>
+                    <input class="form-control mb-3" type="text" id="destination" name="destination" th:value="${room.destination}" required>
                     <button type="submit" class="btn btn-gray">Edit destination</button>
                 </form>
-                <p class="text-muted">Deleting this room removes it for everyone.</p>
-                <a class="btn btn-danger fw-bold" th:href="@{/trips/{id}/delete(id=${trip.id()})}">Delete room</a>
+                <form th:action="@{/rooms/{id}/delete(id=${room.id})}" method="post">
+                    <p class="text-muted">Deleting this room removes it for everyone.</p>
+                    <button type="submit" class="btn btn-danger fw-bold">Delete room</button>
+                </form>
             </div>
         </section>
-        <section class="col-md-6" th:if="${trip.role().name() == 'MEMBER'}" aria-labelledby="leave-heading">
-            <form class="card p-4" th:action="@{/trips/{id}/leave(id=${trip.id()})}" method="post">
-                <h2 id="leave-heading" class="h4">Leave this room</h2>
+        <div class="col-md-6" th:unless="${room.ownerId == session.user.id}">
+            <form class="card p-4" th:action="@{/rooms/{id}/leave(id=${room.id})}" method="post">
+                <h2 class="h4">Leave this room</h2>
                 <p class="text-muted">You will no longer be a member of this trip.</p>
                 <button type="submit" class="btn btn-danger fw-bold">Leave room</button>
             </form>
-        </section>
+        </div>
     </div>
 </main>
 </body>
