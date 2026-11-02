@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Trip Room', 'dashboard')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="container pt-4 pb-5">
+    <div class="room-tools d-flex flex-wrap justify-content-center mb-2" role="group" aria-label="Trip planning tools coming soon">
+        <button type="button" class="btn room-tool-button" disabled>Itinerary</button>
+        <button type="button" class="btn room-tool-button" disabled>Voting</button>
+        <button type="button" class="btn room-tool-button" disabled>Packing &amp; Tasks</button>
+        <button type="button" class="btn room-tool-button" disabled>Expenses</button>
+        <button type="button" class="btn room-tool-button" disabled>Weather</button>
+    </div>
+    <p class="text-muted small text-center mb-4">More trip planning tools are coming soon.</p>
+    <div class="p-4 mb-4">
+        <h1 class="fw-semibold text-break" th:text="${trip.name()}">Trip Name</h1>
+        <p class="text-muted text-break" th:text="${trip.destination()}">Destination</p>
+        <p>Organizer: <strong th:text="${trip.organizer()}"></strong></p>
+        <div th:if="${trip.joinCode() != null}">
+            <p class="mb-1">Trip code: <code class="invite-code" th:text="${trip.joinCode()}"></code></p>
+            <p class="text-muted mb-0">Share this code or copy the address of this <a th:href="@{${invitationPath}}">invitation link</a>.</p>
+        </div>
+    </div>
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <div class="row g-4">
+        <section class="col-md-6" aria-labelledby="members-heading">
+            <div class="card p-4">
+                <h2 id="members-heading" class="h4 mb-3">Members</h2>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item px-0 text-break" th:each="member : ${trip.members()}">
+                        <span th:text="${member.displayName()}">Member name</span>
+                        <span class="badge organizer-badge ms-2" th:text="${member.role()}"></span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+        <section class="col-md-6" aria-labelledby="settings-heading" th:if="${trip.role().name() == 'ORGANIZER'}">
+            <div class="card p-4">
+                <h2 id="settings-heading" class="h4 mb-3">Organizer Settings</h2>
+                <form th:action="@{/trips/{id}/destination(id=${trip.id()})}" th:object="${destinationForm}" method="post" class="mb-4">
+                    <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" role="alert">
+                        <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+                    </div>
+                    <label for="destination" class="form-label">Destination</label>
+                    <input class="form-control mb-3" type="text" id="destination" th:field="*{destination}" maxlength="150" required>
+                    <button type="submit" class="btn btn-gray">Edit destination</button>
+                </form>
+                <p class="text-muted">Deleting this room removes it for everyone.</p>
+                <a class="btn btn-danger fw-bold" th:href="@{/trips/{id}/delete(id=${trip.id()})}">Delete room</a>
+            </div>
+        </section>
+        <section class="col-md-6" th:if="${trip.role().name() == 'MEMBER'}" aria-labelledby="leave-heading">
+            <form class="card p-4" th:action="@{/trips/{id}/leave(id=${trip.id()})}" method="post">
+                <h2 id="leave-heading" class="h4">Leave this room</h2>
+                <p class="text-muted">You will no longer be a member of this trip.</p>
+                <button type="submit" class="btn btn-danger fw-bold">Leave room</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body>
+</html>

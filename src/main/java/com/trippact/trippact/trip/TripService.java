@@ -59,7 +59,55 @@ public class TripService {
                 .map(m -> new MemberView(m.getUser().getDisplayName(), m.getRole())).toList();
         return new TripRoom(trip.getId(), trip.getName(), trip.getDestination(),
                 trip.getOrganizer().getDisplayName(), members,
-                membership.getRole() == MembershipRole.ORGANIZER ? trip.getJoinCode() : null);
+                membership.getRole() == MembershipRole.ORGANIZER ? trip.getJoinCode() : null,
+                membership.getRole());
+    }
+
+    public TripRoom organizerRoom(String email, Long tripId) {
+        var room = room(email, tripId);
+        if (room.role() != MembershipRole.ORGANIZER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the organizer can manage this trip.");
+        }
+        return room;
+    }
+
+    @Transactional
+    public void updateDestination(String email, Long tripId, DestinationForm form) {
+        var membership = lockedMembership(email, tripId);
+        requireOrganizer(membership);
+        membership.getTrip().setDestination(form.getDestination());
+    }
+
+    @Transactional
+    public void delete(String email, Long tripId) {
+        var membership = lockedMembership(email, tripId);
+        requireOrganizer(membership);
+        memberships.deleteAllByTripId(tripId);
+        trips.delete(membership.getTrip());
+    }
+
+    @Transactional
+    public void leave(String email, Long tripId) {
+        var membership = lockedMembership(email, tripId);
+        if (membership.getRole() == MembershipRole.ORGANIZER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Organizers cannot leave their own trip.");
+        }
+        memberships.delete(membership);
+    }
+
+    private TripMembership lockedMembership(String email, Long tripId) {
+        var user = accounts.requireUser(email);
+        // Serialize settings/deletion/leave against joins using the same trip row lock.
+        trips.findByIdForUpdate(tripId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trip room not found."));
+        return memberships.findByTripIdAndUserId(tripId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trip room not found."));
+    }
+
+    private void requireOrganizer(TripMembership membership) {
+        if (membership.getRole() != MembershipRole.ORGANIZER) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the organizer can manage this trip.");
+        }
     }
 
     public Invitation invitation(String code) {
@@ -78,7 +126,7 @@ public class TripService {
     public record TripSummary(Long id, String name, String destination, String organizer, MembershipRole role) {}
     public record MemberView(String displayName, MembershipRole role) {}
     public record TripRoom(Long id, String name, String destination, String organizer,
-                           List<MemberView> members, String joinCode) {}
+                           List<MemberView> members, String joinCode, MembershipRole role) {}
     public record Invitation(String name, String destination, String code) {}
     public record AdminTripSummary(Long id, String name, String destination, String organizer, long memberCount) {}
     public static class InvalidInvitationException extends RuntimeException {}

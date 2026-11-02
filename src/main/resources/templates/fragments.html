@@ -1,22 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:fragment="head(title)">
+<head th:fragment="head(title, page)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' | TripPact'">TripPact</title>
-    <link rel="stylesheet" th:href="@{/css/prototype.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="${page == 'auth'} ? @{/css/auth.css} : @{/css/dashboard.css}">
 </head>
 <body>
-<header th:fragment="header">
-    <a class="brand" th:href="@{/}">TripPact</a>
-    <nav aria-label="Main navigation">
-        <a th:href="@{/dashboard}">My trips</a>
-        <a th:if="${currentUser.role().name() == 'ADMIN'}" th:href="@{/admin}">Admin overview</a>
-        <form th:action="@{/logout}" method="post">
-            <button type="submit" class="secondary">Log out</button>
-        </form>
-    </nav>
+<header class="site-header" th:fragment="header">
+    <div class="container py-3 d-flex flex-wrap gap-3 justify-content-between align-items-center">
+        <a class="h4 mb-0 text-black brand" th:href="@{/}">TripPact</a>
+        <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="Main navigation">
+            <a class="text-black" th:href="@{/dashboard}">My trips</a>
+            <a class="text-black" th:if="${currentUser.role().name() == 'ADMIN'}" th:href="@{/admin}">Admin overview</a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-gray">Log out</button>
+            </form>
+        </nav>
+    </div>
 </header>
-<footer th:fragment="footer">Local test prototype · Authentication &amp; Trip Rooms</footer>
 </body>
 </html>

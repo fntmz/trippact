@@ -16,4 +16,7 @@ public interface MembershipRepository extends JpaRepository<TripMembership, Long
     List<TripMembership> findByTripIdOrderByIdAsc(Long tripId);
 
     long countByTripId(Long tripId);
+
+    // Remove managed memberships before deleting the room so Hibernate tracks both deletions.
+    void deleteAllByTripId(Long tripId);
 }

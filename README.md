@@ -158,9 +158,10 @@ trippact/
 
 ## Jad's Local Epic 1 Prototype
 
-This branch provides a disposable test implementation of registration, email/password login,
-logout, user/admin views, and trip rooms. The plain Thymeleaf pages are for testing before
-the team's frontend and database are integrated. The other four epics are not implemented here.
+This branch provides a local implementation of registration, email/password login,
+logout, user/admin views, and trip rooms. Tom's Thymeleaf frontend and CSS are integrated
+with Jad's authentication, validation, and trip membership backend. The other four epics
+are not implemented here, and Jake's shared database setup has not been merged.
 No shared database or external authentication service is required.
 
 ### Start and stop
@@ -203,6 +204,9 @@ The admin overview lists users and trip summaries without editing controls, pass
 or invitation codes. Admins can use **My trips** to create or join trips, but still need
 membership to open any trip room. Trip creators are `ORGANIZER`s; joining users are `MEMBER`s.
 Only the organizer's room view includes the invitation code/link. Repeated joins are safe.
+Organizers can edit the destination or delete their room after a confirmation page.
+Members can leave a room; organizers must delete their room instead of leaving it.
+Room settings are protected on the server, including when a member or admin crafts a request.
 
 The admin seed runs only under the `local` profile and only creates the account if its email
 does not already exist. Restarting does not reset passwords or promote existing accounts.
@@ -222,6 +226,10 @@ does not already exist. Restarting does not reset passwords or promote existing 
 | GET | `/trips/{id}` | Trip details and members; requires membership |
 | GET | `/join/{code}` | Invitation confirmation; login required; does not join automatically |
 | POST | `/trips/join` | `code`; joins once and redirects to the room |
+| POST | `/trips/{id}/destination` | `destination`; organizer only |
+| GET | `/trips/{id}/delete` | Organizer-only confirmation page; does not delete anything |
+| POST | `/trips/{id}/delete` | Deletes the room and its memberships; organizer only |
+| POST | `/trips/{id}/leave` | Removes your membership; members only |
 
 Every POST requires the session's CSRF token. Thymeleaf adds it to the browser forms
 automatically. HTTP clients must fetch a form first and submit its hidden `_csrf` field
@@ -242,6 +250,27 @@ invitee registers first, they can then log in in the same browser session to con
    visit another trip's room URL and confirm it is unavailable.
 6. Log out and verify protected pages require login. Stop and restart the app, then verify
    accounts, trips, and memberships are still present. You will need to log in again.
+7. As the organizer, edit the destination and verify members see the update. As a member,
+   leave the room and verify it disappears from your dashboard and is no longer accessible.
+8. Rejoin using the invitation. As the organizer, open **Delete room**, cancel once to
+   verify nothing changes, then confirm deletion on a disposable test room. Verify the room
+   disappears for everyone and its invitation is no longer valid.
+
+### Frontend integration
+
+The frontend incorporates Tom's branch through commit `458956b`, including the auth-page
+layout, responsive dashboard cards, trip room layout, and `auth.css` / `dashboard.css`.
+The shared header, admin overview, invitation, error, and deletion confirmation pages use
+the same styling. The room page is now `room.html`.
+
+Templates use the existing `/trips` endpoints, `displayName`, password confirmation,
+Spring Security session, and backend validation messages. Logout remains a CSRF-protected
+POST. Room pages use the current member's trip role rather than a separate `session.user`.
+The controls for the other four epics are visibly disabled until their features are ready.
+
+Bootstrap 5.3.3 CSS is served locally from `static/css/vendor/bootstrap.min.css` under
+its MIT license. Roboto is requested from Google Fonts with system-font fallbacks.
+Database settings, account roles, password hashing, and existing invitation URLs are retained.
 
 ### Local database and reset
 
@@ -267,4 +296,5 @@ Tests explicitly enable the `test` profile and use an in-memory H2 database. The
 the `.local/` database or demo seed. Coverage includes validation, email normalization,
 password hashing, role escalation attempts, real login/logout sessions, CSRF, dashboard
 authorization, invitation confirmation, concurrent/repeated joining, membership isolation,
-and escaped user-supplied text.
+escaped user-supplied text, organizer-only settings, deletion confirmation, leaving a room,
+and the rendered forms used by Tom's frontend.

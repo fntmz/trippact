@@ -36,4 +36,6 @@ public class Trip {
     public String getDestination() { return destination; }
     public String getJoinCode() { return joinCode; }
     public AppUser getOrganizer() { return organizer; }
+
+    void setDestination(String destination) { this.destination = destination; }
 }

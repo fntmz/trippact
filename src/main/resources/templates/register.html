@@ -1,27 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Create an account')}"></head>
-<body>
-<main class="auth">
-    <a class="brand" th:href="@{/}">TripPact</a>
-    <h1>Create an account</h1>
+<head th:replace="~{fragments :: head('Create an account', 'auth')}"></head>
+<body class="d-flex align-items-center justify-content-center min-vh-100">
+<main class="box">
     <form th:action="@{/register}" th:object="${registerForm}" method="post">
-        <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
-            <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+        <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger auth-error py-2 mb-3" role="alert">
+            <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
         </div>
-        <label for="displayName">Display name</label>
-        <input id="displayName" th:field="*{displayName}" autocomplete="nickname" maxlength="80" required>
-        <label for="email">Email</label>
-        <input id="email" th:field="*{email}" type="email" autocomplete="username" maxlength="254" required>
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="passwordHelp">
-        <small id="passwordHelp">At least 8 characters, up to 72 UTF-8 bytes.</small>
-        <label for="passwordConfirmation">Confirm password</label>
-        <input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required>
-        <button type="submit">Create account</button>
+        <h1 class="fw-semibold mb-3 text-center">Sign Up</h1>
+        <p class="auth-description mb-3 text-center">Already have an account? <a th:href="@{/login}">Log in</a></p>
+        <label class="visually-hidden" for="displayName">Display name</label>
+        <input class="form-control mb-3" id="displayName" th:field="*{displayName}" autocomplete="nickname" placeholder="Display name" maxlength="80" required>
+        <label class="visually-hidden" for="email">Email</label>
+        <input class="form-control mb-3" type="email" id="email" th:field="*{email}" autocomplete="username" placeholder="Email" maxlength="254" required>
+        <label class="visually-hidden" for="password">Password</label>
+        <input class="form-control mb-2" type="password" id="password" name="password" autocomplete="new-password" placeholder="Enter your password" minlength="8" maxlength="72" aria-describedby="passwordHelp" required>
+        <p class="small auth-description mb-3" id="passwordHelp">At least 8 characters, up to 72 UTF-8 bytes.</p>
+        <label class="visually-hidden" for="passwordConfirmation">Confirm password</label>
+        <input class="form-control mb-3" type="password" id="passwordConfirmation" name="passwordConfirmation" autocomplete="new-password" placeholder="Confirm your password" required>
+        <button type="submit" class="btn btn-blue w-100 py-2 mb-4 fw-bold">Create account</button>
     </form>
-    <p>Already registered? <a th:href="@{/login}">Log in</a></p>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>

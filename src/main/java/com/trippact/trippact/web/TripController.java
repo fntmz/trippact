@@ -28,6 +28,9 @@ public class TripController {
     @InitBinder("joinForm")
     void joinFields(WebDataBinder binder) { binder.setAllowedFields("code"); }
 
+    @InitBinder("destinationForm")
+    void destinationFields(WebDataBinder binder) { binder.setAllowedFields("destination"); }
+
     @GetMapping("/")
     String home(Principal principal) {
         return accounts.view(principal.getName()).role() == AccountRole.ADMIN
@@ -62,11 +65,44 @@ public class TripController {
 
     @GetMapping("/trips/{tripId}")
     String room(@PathVariable Long tripId, Principal principal, Model model) {
+        populateRoom(tripId, principal, model);
+        return "room";
+    }
+
+    @PostMapping("/trips/{tripId}/destination")
+    String updateDestination(@PathVariable Long tripId,
+                             @Valid @ModelAttribute("destinationForm") DestinationForm form,
+                             BindingResult errors, Principal principal, Model model,
+                             RedirectAttributes redirect) {
+        trips.organizerRoom(principal.getName(), tripId);
+        if (errors.hasErrors()) {
+            populateRoom(tripId, principal, model);
+            return "room";
+        }
+        trips.updateDestination(principal.getName(), tripId, form);
+        redirect.addFlashAttribute("message", "Destination updated.");
+        return "redirect:/trips/" + tripId;
+    }
+
+    @GetMapping("/trips/{tripId}/delete")
+    String confirmDelete(@PathVariable Long tripId, Principal principal, Model model) {
         model.addAttribute("currentUser", accounts.view(principal.getName()));
-        var room = trips.room(principal.getName(), tripId);
-        model.addAttribute("trip", room);
-        if (room.joinCode() != null) model.addAttribute("invitationPath", "/join/" + room.joinCode());
-        return "trip";
+        model.addAttribute("trip", trips.organizerRoom(principal.getName(), tripId));
+        return "delete-trip";
+    }
+
+    @PostMapping("/trips/{tripId}/delete")
+    String delete(@PathVariable Long tripId, Principal principal, RedirectAttributes redirect) {
+        trips.delete(principal.getName(), tripId);
+        redirect.addFlashAttribute("message", "Trip deleted.");
+        return "redirect:/dashboard";
+    }
+
+    @PostMapping("/trips/{tripId}/leave")
+    String leave(@PathVariable Long tripId, Principal principal, RedirectAttributes redirect) {
+        trips.leave(principal.getName(), tripId);
+        redirect.addFlashAttribute("message", "You left the trip.");
+        return "redirect:/dashboard";
     }
 
     @GetMapping("/join/{code}")
@@ -97,5 +133,17 @@ public class TripController {
         model.addAttribute("trips", trips.myTrips(principal.getName()));
         if (!model.containsAttribute("tripForm")) model.addAttribute("tripForm", new TripForm());
         if (!model.containsAttribute("joinForm")) model.addAttribute("joinForm", new JoinForm());
+    }
+
+    private void populateRoom(Long tripId, Principal principal, Model model) {
+        model.addAttribute("currentUser", accounts.view(principal.getName()));
+        var room = trips.room(principal.getName(), tripId);
+        model.addAttribute("trip", room);
+        if (room.joinCode() != null) model.addAttribute("invitationPath", "/join/" + room.joinCode());
+        if (!model.containsAttribute("destinationForm")) {
+            var form = new DestinationForm();
+            form.setDestination(room.destination());
+            model.addAttribute("destinationForm", form);
+        }
     }
 }

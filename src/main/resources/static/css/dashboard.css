@@ -1,0 +1,188 @@
+body {
+    font-family: 'Roboto', system-ui, sans-serif;
+    background: linear-gradient(180deg, #eef3ff 0, #fdfcfd 400px);
+    min-height: 100vh;
+    color: #000;
+}
+
+.container {
+    max-width: 1000px;
+}
+
+.site-header {
+    background: #fff;
+    color: #000;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    box-shadow: 0 2px 12px #2a4bc414;
+}
+
+.site-header .h4 {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.site-header a {
+    color: #000;
+    padding: 6px 12px;
+    border: 1px solid #e8e6eb;
+    border-radius: 0px;
+    text-decoration: none;
+}
+
+.site-header a:hover,
+.site-header a:focus-visible {
+    background: #e8e6eb;
+}
+
+h1 {
+    font-size: clamp(30px, 4vw, 42px);
+    letter-spacing: -1px;
+}
+
+h1,
+h2,
+h3 {
+    color: #000;
+}
+
+a {
+    color: #6b4da8;
+}
+
+.text-muted {
+    color: #6f6e72 !important;
+}
+
+.card {
+    background: #fff;
+    border: 1px solid #e8e6eb;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px #24385b08;
+}
+
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.btn {
+    border-radius: 8px;
+}
+
+.list-group-item {
+    background: transparent;
+    border-color: #e8e6eb;
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+.form-control {
+    background: #e8e6eb;
+    border: 0;
+    color: #000;
+    padding: 14px 18px;
+}
+
+.form-control::placeholder {
+    color: #414141;
+}
+
+.form-control:focus {
+    background: #e8e6eb;
+    color: #000;
+    box-shadow: 0 0 0 3px #5282e940;
+}
+
+.btn-gray {
+    --bs-btn-bg: #e8e6eb;
+    --bs-btn-color: #000;
+    --bs-btn-border-color: #e8e6eb;
+    --bs-btn-hover-bg: #dcd9e2;
+    --bs-btn-hover-color: #000;
+    --bs-btn-hover-border-color: #dcd9e2;
+    --bs-btn-active-bg: #ccc8d2;
+    --bs-btn-active-color: #000;
+    --bs-btn-active-border-color: #ccc8d2;
+    --bs-btn-focus-shadow-rgb: 111, 110, 114;
+    padding: 8px 16px;
+    font-weight: 700;
+}
+
+.room-tool-button {
+    --bs-btn-color: #000;
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: #000;
+    --bs-btn-hover-bg: #e8e6eb;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: #000;
+    --bs-btn-active-bg: #dcd9e2;
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-focus-shadow-rgb: 82, 130, 233;
+    padding: 8px 16px;
+    font-weight: 700;
+}
+
+.room-tools .room-tool-button {
+    border-radius: 0;
+    border-left: 1px solid #6f6e72;
+    margin-bottom: 8px;
+}
+
+.room-tools .room-tool-button:last-child {
+    border-right: 1px solid #6f6e72;
+}
+
+.organizer-badge {
+    background: #e8e6eb;
+    color: #2a4bc4;
+}
+
+.alert-danger {
+    background: #e63946;
+    color: white;
+    border: 0;
+}
+
+.alert-success {
+    background: #e8efff;
+    color: #2a4bc4;
+    border: 0;
+}
+
+@media (max-width: 575.98px) {
+    main.container {
+        padding-top: 28px !important;
+        padding-bottom: 28px !important;
+    }
+}
+
+.site-header .brand {
+    border: 0;
+    padding: 0;
+    text-decoration: none;
+}
+
+.site-header .brand:hover {
+    background: transparent;
+}
+
+.site-header nav form {
+    margin: 0;
+}
+
+.invitation-card {
+    max-width: 560px;
+}
+
+.invite-code {
+    color: #2a4bc4;
+    overflow-wrap: anywhere;
+}
+
+:focus-visible {
+    outline: 3px solid #2a4bc4;
+    outline-offset: 3px;
+}

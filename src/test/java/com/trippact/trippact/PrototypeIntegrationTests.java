@@ -2,8 +2,16 @@ package com.trippact.trippact;
 
 import com.trippact.trippact.account.*;
 import com.trippact.trippact.trip.*;
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import javax.swing.text.MutableAttributeSet;
+import javax.swing.text.html.HTML;
+import javax.swing.text.html.HTMLEditorKit;
+import javax.swing.text.html.parser.ParserDelegator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +25,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -158,7 +168,8 @@ class PrototypeIntegrationTests {
 
     @Test
     void mutationsRequireCsrfIncludingLoginAndLogout() throws Exception {
-        for (String path : new String[]{"/register", "/login", "/logout", "/trips", "/trips/join"}) {
+        for (String path : new String[]{"/register", "/login", "/logout", "/trips", "/trips/join",
+                "/trips/1/destination", "/trips/1/delete", "/trips/1/leave"}) {
             mvc.perform(post(path).with(user("jad@example.com"))).andExpect(status().isForbidden());
         }
         mvc.perform(post("/register").with(csrf().useInvalidToken())).andExpect(status().isForbidden());
@@ -323,6 +334,191 @@ class PrototypeIntegrationTests {
         assertThat(context.containsBean("demoAdmin")).isFalse();
         assertThat(users.findByEmail("admin@trippact.local")).isEmpty();
     }
+
+    @Test
+    void renderedFrontendFormsWorkWithActualFieldsCsrfTokensAndSessions() throws Exception {
+        var register = mvc.perform(get("/register")).andExpect(status().isOk()).andReturn();
+        var session = (MockHttpSession) register.getRequest().getSession(false);
+        mvc.perform(formPost(register, "/register", session, Map.of(
+                        "displayName", "Frontend User", "email", "frontend@example.com",
+                        "password", PASSWORD, "passwordConfirmation", PASSWORD)))
+                .andExpect(redirectedUrl("/login?registered"));
+
+        var loginPage = mvc.perform(get("/login").session(session)).andReturn();
+        var login = mvc.perform(formPost(loginPage, "/login", session,
+                        Map.of("email", "frontend@example.com", "password", PASSWORD)))
+                .andExpect(authenticated().withRoles("USER")).andExpect(redirectedUrl("/dashboard")).andReturn();
+        session = (MockHttpSession) login.getRequest().getSession(false);
+
+        var dashboard = mvc.perform(get("/dashboard").session(session)).andExpect(status().isOk()).andReturn();
+        assertThat(dashboard.getResponse().getContentAsString()).contains("/css/vendor/bootstrap.min.css")
+                .doesNotContain("/rooms/", "session.user");
+        var creation = mvc.perform(formPost(dashboard, "/trips", session,
+                        Map.of("name", "Frontend Trip", "destination", "Victoria")))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        var room = mvc.perform(get(creation.getResponse().getRedirectedUrl()).session(session))
+                .andExpect(status().isOk()).andExpect(view().name("room"))
+                .andExpect(content().string(containsString("Frontend Trip"))).andReturn();
+        mvc.perform(formPost(room, "/logout", session, Map.of()))
+                .andExpect(redirectedUrl("/login?logout")).andExpect(unauthenticated());
+    }
+
+    @Test
+    void organizerCanUpdateDestinationAndMembersSeeIt() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        addUser("friend@example.com", AccountRole.USER);
+        var trip = createTrip("jad@example.com");
+        tripService.join("friend@example.com", trip.getJoinCode());
+        mvc.perform(post("/trips/" + trip.getId() + "/destination").with(user("jad@example.com")).with(csrf())
+                        .param("destination", "  Victoria  "))
+                .andExpect(redirectedUrl("/trips/" + trip.getId()));
+        assertThat(trips.findById(trip.getId()).orElseThrow().getDestination()).isEqualTo("Victoria");
+        mvc.perform(get("/trips/" + trip.getId()).with(user("friend@example.com")))
+                .andExpect(content().string(containsString("Victoria")))
+                .andExpect(content().string(not(containsString("Organizer Settings"))));
+    }
+
+    @Test
+    void invalidDestinationShowsValidationWithoutUpdatingTrip() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        var trip = createTrip("jad@example.com");
+        for (String destination : new String[]{" ", "a".repeat(151)}) {
+            mvc.perform(post("/trips/" + trip.getId() + "/destination").with(user("jad@example.com")).with(csrf())
+                            .param("destination", destination))
+                    .andExpect(status().isOk()).andExpect(view().name("room"))
+                    .andExpect(model().attributeHasFieldErrors("destinationForm", "destination"));
+            assertThat(trips.findById(trip.getId()).orElseThrow().getDestination()).isEqualTo("Whistler");
+        }
+    }
+
+    @Test
+    void membersAndNonmemberAdminsCannotManageTrip() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        addUser("friend@example.com", AccountRole.USER);
+        addUser("admin@example.com", AccountRole.ADMIN);
+        var trip = createTrip("jad@example.com");
+        tripService.join("friend@example.com", trip.getJoinCode());
+        for (String action : new String[]{"destination", "delete"}) {
+            mvc.perform(post("/trips/" + trip.getId() + "/" + action).with(user("friend@example.com")).with(csrf())
+                            .param("destination", "Victoria"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post("/trips/" + trip.getId() + "/" + action)
+                            .with(user("admin@example.com").roles("ADMIN")).with(csrf()).param("destination", "Victoria"))
+                    .andExpect(status().isNotFound());
+        }
+        mvc.perform(get("/trips/" + trip.getId() + "/delete").with(user("friend@example.com")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/trips/" + trip.getId() + "/delete").with(user("admin@example.com").roles("ADMIN")))
+                .andExpect(status().isNotFound());
+        assertThat(trips.findById(trip.getId()).orElseThrow().getDestination()).isEqualTo("Whistler");
+        assertThat(memberships.countByTripId(trip.getId())).isEqualTo(2);
+    }
+
+    @Test
+    void memberCanLeaveOnlyTheirMembershipAndRejoin() throws Exception {
+        var owner = addUser("jad@example.com", AccountRole.USER);
+        var member = addUser("friend@example.com", AccountRole.USER);
+        var trip = createTrip(owner.getEmail());
+        tripService.join(member.getEmail(), trip.getJoinCode());
+        mvc.perform(post("/trips/" + trip.getId() + "/leave").with(user(member.getEmail())).with(csrf())
+                        .param("userId", owner.getId().toString()))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(memberships.findByTripIdAndUserId(trip.getId(), member.getId())).isEmpty();
+        assertThat(memberships.findByTripIdAndUserId(trip.getId(), owner.getId())).isPresent();
+        assertThat(users.count()).isEqualTo(2);
+        mvc.perform(get("/trips/" + trip.getId()).with(user(member.getEmail()))).andExpect(status().isNotFound());
+        mvc.perform(get("/dashboard").with(user(member.getEmail())))
+                .andExpect(content().string(not(containsString("Weekend away"))));
+        tripService.join(member.getEmail(), trip.getJoinCode());
+        assertThat(memberships.countByTripId(trip.getId())).isEqualTo(2);
+    }
+
+    @Test
+    void organizerCannotLeaveAndOutsidersCannotLeaveOthersTrips() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        addUser("outsider@example.com", AccountRole.USER);
+        var trip = createTrip("jad@example.com");
+        mvc.perform(post("/trips/" + trip.getId() + "/leave").with(user("jad@example.com")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/trips/" + trip.getId() + "/leave").with(user("outsider@example.com")).with(csrf()))
+                .andExpect(status().isNotFound());
+        assertThat(memberships.countByTripId(trip.getId())).isEqualTo(1);
+    }
+
+    @Test
+    void deletingRequiresPostAndOnlyRemovesSelectedTripAndMemberships() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        addUser("friend@example.com", AccountRole.USER);
+        var trip = createTrip("jad@example.com");
+        var other = createTrip("friend@example.com");
+        tripService.join("friend@example.com", trip.getJoinCode());
+        mvc.perform(get("/trips/" + trip.getId() + "/delete").with(user("jad@example.com")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Confirm deletion")));
+        assertThat(trips.count()).isEqualTo(2);
+        mvc.perform(post("/trips/" + trip.getId() + "/delete").with(user("jad@example.com")).with(csrf()))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(trips.findById(trip.getId())).isEmpty();
+        assertThat(memberships.countByTripId(trip.getId())).isZero();
+        assertThat(trips.findById(other.getId())).isPresent();
+        assertThat(memberships.countByTripId(other.getId())).isEqualTo(1);
+        assertThat(users.count()).isEqualTo(2);
+        mvc.perform(get("/join/" + trip.getJoinCode()).with(user("friend@example.com"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void settingsForMissingTripsReturnNotFound() throws Exception {
+        addUser("jad@example.com", AccountRole.USER);
+        for (String action : new String[]{"destination", "delete", "leave"}) {
+            mvc.perform(post("/trips/999999/" + action).with(user("jad@example.com")).with(csrf())
+                            .param("destination", "Victoria"))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    private MockHttpServletRequestBuilder formPost(MvcResult page, String action, MockHttpSession session,
+                                                   Map<String, String> overrides) throws Exception {
+        var forms = new ArrayList<RenderedForm>();
+        new ParserDelegator().parse(new StringReader(page.getResponse().getContentAsString()),
+                new HTMLEditorKit.ParserCallback() {
+                    private RenderedForm current;
+
+                    @Override
+                    public void handleStartTag(HTML.Tag tag, MutableAttributeSet attrs, int position) {
+                        if (tag == HTML.Tag.FORM) {
+                            current = new RenderedForm((String) attrs.getAttribute(HTML.Attribute.ACTION),
+                                    (String) attrs.getAttribute(HTML.Attribute.METHOD), new LinkedHashMap<>());
+                            forms.add(current);
+                        }
+                    }
+
+                    @Override
+                    public void handleSimpleTag(HTML.Tag tag, MutableAttributeSet attrs, int position) {
+                        if (tag == HTML.Tag.INPUT && current != null) {
+                            String name = (String) attrs.getAttribute(HTML.Attribute.NAME);
+                            String value = (String) attrs.getAttribute(HTML.Attribute.VALUE);
+                            if (name != null) current.values().put(name, value == null ? "" : value);
+                        }
+                    }
+
+                    @Override
+                    public void handleEndTag(HTML.Tag tag, int position) {
+                        if (tag == HTML.Tag.FORM) current = null;
+                    }
+                }, true);
+        var form = forms.stream().filter(f -> action.equals(f.action())).findFirst().orElseThrow();
+        assertThat(form.method()).isEqualToIgnoringCase("post");
+        assertThat(form.values()).containsKey("_csrf");
+        assertThat(form.values().get("_csrf")).isNotBlank();
+        overrides.forEach((key, value) -> {
+            assertThat(form.values()).as("Rendered form must contain %s", key).containsKey(key);
+            form.values().put(key, value);
+        });
+        var request = post(form.action()).session(session);
+        form.values().forEach(request::param);
+        return request;
+    }
+
+    private record RenderedForm(String action, String method, Map<String, String> values) {}
 
     private AppUser addUser(String email, AccountRole role) {
         return users.save(new AppUser(email.substring(0, email.indexOf('@')), email,

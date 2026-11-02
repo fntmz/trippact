@@ -1,46 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('My trips')}"></head>
+<head th:replace="~{fragments :: head('Dashboard', 'dashboard')}"></head>
 <body>
 <header th:replace="~{fragments :: header}"></header>
-<main>
-    <h1>My trips</h1>
-    <p>Welcome, <strong th:text="${currentUser.displayName()}"></strong>.</p>
-    <p th:if="${trips.isEmpty()}">Your trips will appear here. Create a trip or join one with an invitation.</p>
-    <ul class="trip-list" th:unless="${trips.isEmpty()}">
-        <li th:each="trip : ${trips}">
-            <a th:href="@{/trips/{id}(id=${trip.id()})}" th:text="${trip.name()}"></a>
-            <span th:text="${trip.destination()}"></span>
-            <small th:text="${trip.role()}"></small>
-        </li>
-    </ul>
-    <div class="columns">
-        <section class="card">
-            <h2>Create a trip</h2>
-            <form th:action="@{/trips}" th:object="${tripForm}" method="post">
-                <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
-                    <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+<main class="container py-5">
+    <h1 class="fw-semibold">Welcome Back!</h1>
+    <p class="text-muted mb-4">Welcome, <strong th:text="${currentUser.displayName()}"></strong>. Create a room or join your friends to start planning.</p>
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <div class="row g-3 mb-4">
+        <section class="col-md-6" aria-labelledby="join-heading">
+            <form class="card h-100 p-4" th:action="@{/trips/join}" th:object="${joinForm}" method="post">
+                <h2 id="join-heading" class="h4">Join A Room</h2>
+                <p class="text-muted">Enter the trip code shared by your group.</p>
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" role="alert">
+                    <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
                 </div>
-                <label for="name">Trip name</label>
-                <input id="name" th:field="*{name}" maxlength="100" required>
-                <label for="destination">Destination</label>
-                <input id="destination" th:field="*{destination}" maxlength="150" required>
-                <button type="submit">Create trip</button>
+                <label for="code" class="form-label">Trip Code</label>
+                <input id="code" th:field="*{code}" type="text" class="form-control mb-3" placeholder="Paste your invitation code" maxlength="32" spellcheck="false" autocomplete="off" required>
+                <button type="submit" class="btn btn-gray w-100 mt-auto">Join Room</button>
             </form>
         </section>
-        <section class="card">
-            <h2>Join a trip</h2>
-            <form th:action="@{/trips/join}" th:object="${joinForm}" method="post">
-                <div class="error" role="alert" th:if="${#fields.hasAnyErrors()}">
-                    <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+        <section class="col-md-6" aria-labelledby="create-heading">
+            <form class="card h-100 p-4" th:action="@{/trips}" th:object="${tripForm}" method="post">
+                <h2 id="create-heading" class="h4">Create A Room</h2>
+                <p class="text-muted">Give your trip a name and bring everyone together.</p>
+                <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger" role="alert">
+                    <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
                 </div>
-                <label for="code">Invitation code</label>
-                <input id="code" th:field="*{code}" maxlength="32" spellcheck="false" autocomplete="off" required>
-                <button type="submit">Join trip</button>
+                <label for="name" class="form-label">Trip Name</label>
+                <input id="name" th:field="*{name}" type="text" class="form-control mb-3" placeholder="e.g. Summer in Vancouver" maxlength="100" required>
+                <label for="destination" class="form-label">Destination</label>
+                <input id="destination" th:field="*{destination}" type="text" class="form-control mb-3" placeholder="e.g. Vancouver" maxlength="150" required>
+                <button type="submit" class="btn btn-gray w-100">Create Room</button>
             </form>
         </section>
     </div>
+    <section aria-labelledby="rooms-heading">
+        <h2 id="rooms-heading" class="h4 mb-3">Your Rooms</h2>
+        <div th:if="${trips.isEmpty()}" class="card p-4 mb-3 text-center">
+            <p class="fw-semibold mb-1">No trips yet</p>
+            <p class="text-muted mb-1">Create or join a room above to get started.</p>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-4" th:each="trip : ${trips}">
+                <article class="card h-100 p-4">
+                    <h3 class="h5 text-break" th:text="${trip.name()}">Trip Name</h3>
+                    <p class="text-muted text-break mb-2" th:text="${trip.destination()}">Destination</p>
+                    <p class="mb-3"><span class="badge organizer-badge" th:text="${trip.role()}"></span></p>
+                    <a class="btn btn-gray mt-auto" th:href="@{/trips/{id}(id=${trip.id()})}" th:attr="aria-label=|Open room: ${trip.name()}|">Open Room</a>
+                </article>
+            </div>
+        </div>
+    </section>
 </main>
-<footer th:replace="~{fragments :: footer}"></footer>
 </body>
 </html>
