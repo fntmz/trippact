@@ -160,9 +160,9 @@ trippact/
 
 This branch provides a local implementation of registration, email/password login,
 logout, user/admin views, and trip rooms. Tom's Thymeleaf frontend and CSS are integrated
-with Jad's authentication, validation, and trip membership backend. The other four epics
-are not implemented here, and Jake's shared database setup has not been merged.
-No shared database or external authentication service is required.
+with Jad's authentication, validation, and trip membership backend. Jake's PostgreSQL
+connection configuration is available through an optional `postgres` profile. The other
+four epics are not implemented here. Local H2 development needs no shared database.
 
 ### Start and stop
 
@@ -174,9 +174,11 @@ Use **JDK 25** (`java -version`), then run:
 
 Open [http://localhost:8080](http://localhost:8080). The script enables the `local` profile
 and explicitly binds to `127.0.0.1`, overriding the root configuration's deployment binding.
+It also pins the H2 URL, driver, and credentials so exported PostgreSQL connection variables
+cannot switch this launcher to a shared database.
 Stop it with Ctrl+C. If port 8080 is busy, use `PORT=8081 ./scripts/run-local.sh`.
 
-Alternatively, after `./mvnw clean package`:
+Alternatively, after `./mvnw clean package`, with no exported `SPRING_DATASOURCE_*` variables:
 
 ```bash
 java -jar target/trippact-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --server.address=127.0.0.1
@@ -184,8 +186,8 @@ java -jar target/trippact-0.0.1-SNAPSHOT.jar --spring.profiles.active=local --se
 
 The `local` profile is required for the persistent test database and seeded admin. Starting
 without it uses an ephemeral embedded database and does not seed the demo admin. These
-settings and credentials are for local testing; deployment and the team's database are
-separate work.
+settings and credentials are for local testing. Use the separate `postgres` profile for
+PostgreSQL; it does not create the local demo admin.
 
 ### Test accounts and permissions
 
@@ -283,6 +285,63 @@ To reset **only this disposable prototype's data**, stop the app and delete
 empty database and the demo admin again. Hibernate's `update` schema setting is a local
 prototype convenience; it is not a shared-database migration strategy.
 
+### PostgreSQL configuration
+
+The `postgres` profile adapts Jake's environment-based database settings without including
+the credentials committed on his branch. It uses the PostgreSQL JDBC driver managed by
+Spring Boot. It reads the following variables from the environment or an optional root `.env`:
+
+- `SPRING_DATASOURCE_URL`: a JDBC URL such as `jdbc:postgresql://localhost:5432/trippact`.
+- `SPRING_DATASOURCE_USERNAME`: the PostgreSQL user.
+- `SPRING_DATASOURCE_PASSWORD`: that user's password.
+
+Copy `.env.example` to `.env` and replace the placeholders. Values use Java-properties
+syntax, without `export` or shell quotes. Do not commit `.env`; it and `.env.*` are ignored,
+with `.env.example` kept as the safe template. The `.env` file is loaded only by the
+`postgres` profile. Environment variables take precedence over values in the file.
+For Render, use the external PostgreSQL host and add `?sslmode=require` to the JDBC URL.
+
+With JDK 25, start a local web instance connected to that database:
+
+```bash
+./scripts/run-postgres.sh
+```
+
+For a packaged app, supply the same connection variables or `.env`, then run:
+
+```bash
+java -jar target/trippact-0.0.1-SNAPSHOT.jar --spring.profiles.active=postgres --server.address=127.0.0.1
+```
+
+PostgreSQL startup uses Hibernate `validate`: it checks the existing tables and stops if
+they do not match the JPA models. It does not create or alter the schema automatically.
+For an **empty, intended TripPact database**, the explicit initialization script is
+`src/main/resources/db/postgres/schema.sql`. Run it once using your normal PostgreSQL
+connection settings, for example:
+
+```bash
+psql -v ON_ERROR_STOP=1 -f src/main/resources/db/postgres/schema.sql
+```
+
+Set the normal `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD` variables for
+that `psql` command; it does not read the Spring `.env` file. Check existing tables before
+initializing a shared database. The script is transactional, creates only the three app
+tables and their constraints/indexes, and is never run automatically by the app.
+
+### Tests against PostgreSQL
+
+The same authentication, frontend, and trip tests can run against real PostgreSQL. With
+JDK 25, Python 3, and the PostgreSQL tools (`initdb`, `pg_ctl`, `createdb`) on PATH:
+
+```bash
+python3 scripts/test-postgres.py
+```
+
+The script creates a disposable PostgreSQL cluster on a random loopback port, runs the
+tests and package build, then stops the server and removes its data. It never uses the
+shared database or `.env`. Results are saved in `target/postgres-tests.log`.
+The test-only URL override accepts only loopback databases named `trippact_test_...`.
+
 ### Automated checks
 
 With JDK 25:
@@ -292,8 +351,9 @@ With JDK 25:
 ./mvnw clean package
 ```
 
-Tests explicitly enable the `test` profile and use an in-memory H2 database. They never use
-the `.local/` database or demo seed. Coverage includes validation, email normalization,
+Default tests explicitly enable the `test` profile and pin an in-memory H2 database,
+even if datasource variables are exported in the shell. They never use the `.local/`
+database, shared connection settings, or demo seed. Coverage includes validation, email normalization,
 password hashing, role escalation attempts, real login/logout sessions, CSRF, dashboard
 authorization, invitation confirmation, concurrent/repeated joining, membership isolation,
 escaped user-supplied text, organizer-only settings, deletion confirmation, leaving a room,
