@@ -166,11 +166,31 @@ four epics are not implemented here. Local H2 development needs no shared databa
 
 ### Start and stop
 
-Use **JDK 25** (`java -version`), then run:
+Run:
 
 ```bash
 ./scripts/run-local.sh
 ```
+
+The launcher selects JDK 25 from `JAVA_HOME`, a registered macOS installation, an ignored
+project-local SDK (`.local/jdk-25/Contents/Home` on macOS or `.local/jdk-25` on Linux),
+or the Java installation on PATH. It does not change your global Java settings.
+The project-local SDK is not committed or supplied by cloning the repo. If no JDK 25 is
+available, the launcher explains what to install rather than attempting startup with Java 21.
+
+For Maven commands with the same JDK selection, use:
+
+```bash
+./scripts/mvn-java25.sh --version
+./scripts/mvn-java25.sh test
+./scripts/mvn-java25.sh clean package
+```
+
+`UnsupportedClassVersionError` mentioning class version **69** versus **65** means Java 25
+classes are being launched with Java 21. Use the launcher above, or set `JAVA_HOME` to JDK 25
+before using `./mvnw` directly. In an IDE, select JDK 25 for both the project and Maven runner.
+Maven also checks the JDK version before compilation/startup so cached classes cannot hide
+a runtime mismatch.
 
 Open [http://localhost:8080](http://localhost:8080). The script enables the `local` profile
 and explicitly binds to `127.0.0.1`, overriding the root configuration's deployment binding.

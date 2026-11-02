@@ -13,7 +13,8 @@ import tempfile
 def main():
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--maven", default=str(root / "mvnw"), help="Maven executable (defaults to the wrapper)")
+    parser.add_argument("--maven", default=str(root / "scripts/mvn-java25.sh"),
+                        help="Maven executable (defaults to the JDK 25 launcher)")
     args = parser.parse_args()
     binaries = {}
     for name in ("initdb", "pg_ctl", "createdb"):
