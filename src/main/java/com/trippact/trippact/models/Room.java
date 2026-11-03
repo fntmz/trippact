@@ -12,23 +12,23 @@ import jakarta.persistence.Table;
 public class Room{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
-    private int ownerId;
+    private long id;
+    private long ownerId;
     private String name;
     private String destination;
     private String tripCode;
     private ArrayList<String> members;
 
-    public int getId() {
+    public long getId() {
         return id;
     }
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
-    public int getOwnerId() {
+    public long getOwnerId() {
         return ownerId;
     }
-    public void setOwnerId(int ownerId) {
+    public void setOwnerId(long ownerId) {
         this.ownerId = ownerId;
     }
     public String getName() {
@@ -58,7 +58,7 @@ public class Room{
 
     public Room(){}
 
-    public Room(int ownerId, String name, String destination, String tripCode, ArrayList<String> members){
+    public Room(long ownerId, String name, String destination, String tripCode, ArrayList<String> members){
         this.ownerId = ownerId;
         this.name = name;
         this.destination = destination; 

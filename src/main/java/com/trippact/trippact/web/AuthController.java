@@ -1,18 +1,22 @@
 package com.trippact.trippact.web;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import com.trippact.trippact.account.AccountService;
 import com.trippact.trippact.account.RegisterForm;
+
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import java.util.List;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
 
 @Controller
 public class AuthController {
@@ -25,13 +29,6 @@ public class AuthController {
     @GetMapping("/")
     String home() {
         return "redirect:/dashboard";
-    }
-
-    @GetMapping("/dashboard")
-    String dashboard(HttpSession session, Model model) {
-        model.addAttribute("currentUser", session.getAttribute("user"));
-        model.addAttribute("rooms", List.of());
-        return "dashboard";
     }
 
     @GetMapping("/login")

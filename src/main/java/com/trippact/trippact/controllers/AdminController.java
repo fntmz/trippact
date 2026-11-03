@@ -34,7 +34,7 @@ public class AdminController {
 
     @PostMapping("/admin/rooms/{id}/delete")
     public String deleteRoom(
-            @PathVariable Integer id,
+            @PathVariable Long id,
             RedirectAttributes redirectAttributes) {
 
         if (!roomRepository.existsById(id)) {
