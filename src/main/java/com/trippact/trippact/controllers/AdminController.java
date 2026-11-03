@@ -1,15 +1,14 @@
 package com.trippact.trippact.controllers;
 
-import com.trippact.trippact.account.UserRepository;
-import com.trippact.trippact.models.RoomRepository;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.models.RoomRepository;
 
 @Controller
 public class AdminController {
@@ -34,7 +33,7 @@ public class AdminController {
 
     @PostMapping("/admin/rooms/{id}/delete")
     public String deleteRoom(
-            @PathVariable Integer id,
+            @PathVariable Long id,
             RedirectAttributes redirectAttributes) {
 
         if (!roomRepository.existsById(id)) {
