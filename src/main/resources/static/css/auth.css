@@ -1,5 +1,5 @@
 body {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Roboto', system-ui, sans-serif;
     background: #fdfcfd;
     color: rgb(0, 0, 0);
 }
@@ -43,7 +43,7 @@ h1 {
 }
 
 a {
-    color: #b8a6df;
+    color: #6b4da8;
 }
 
 .auth-description {
@@ -54,4 +54,9 @@ a {
     background: #e63946;
     color: white;
     border: 0;
+}
+
+:focus-visible {
+    outline: 3px solid #2a4bc4;
+    outline-offset: 3px;
 }

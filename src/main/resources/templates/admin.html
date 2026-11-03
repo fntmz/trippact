@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Dashboard | TripPact</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet">
+
+    <link th:href="@{/css/vendor/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="../static/css/dashboard.css"
+          th:href="@{/css/dashboard.css}">
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="container py-3 d-flex justify-content-between align-items-center">
+        <span class="h4 mb-0 text-black">TripPact</span>
+
+        <nav class="d-flex gap-2 align-items-center"
+             aria-label="Main navigation">
+
+            <a class="text-black" th:href="@{/dashboard}">
+                Dashboard
+            </a>
+
+            <form th:action="@{/logout}" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <button class="btn btn-gray" type="submit">
+                    Log out
+                </button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="container py-5">
+
+    <h1 class="fw-semibold">Admin Dashboard</h1>
+
+    <p class="text-muted mb-4">
+        Manage registered users and active trip rooms.
+    </p>
+
+    <!-- Feedback messages -->
+    <div th:if="${error}"
+         class="alert alert-danger"
+         role="alert"
+         th:text="${error}">
+    </div>
+
+    <div th:if="${success}"
+         class="alert alert-success"
+         role="status"
+         th:text="${success}">
+    </div>
+
+    <!-- Registered Users -->
+    <section class="card p-4 mb-4"
+             aria-labelledby="users-heading">
+
+        <h2 id="users-heading" class="h4 mb-3">
+            Registered Users
+        </h2>
+
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Role</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.id}"></td>
+                        <td th:text="${user.displayName}"></td>
+                        <td th:text="${user.email}"></td>
+                        <td th:text="${user.role}"></td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(users)}">
+                        <td colspan="4" class="text-muted text-center">
+                            No registered users found.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Active Trip Rooms -->
+    <section class="card p-4 mb-4"
+             aria-labelledby="rooms-heading">
+
+        <h2 id="rooms-heading" class="h4 mb-3">
+            Active Trip Rooms
+        </h2>
+
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Room Name</th>
+                        <th scope="col">Destination</th>
+                        <th scope="col">Trip Code</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:each="room : ${rooms}">
+                        <td th:text="${room.id}"></td>
+                        <td th:text="${room.name}"></td>
+                        <td th:text="${room.destination}"></td>
+                        <td th:text="${room.tripCode}"></td>
+
+                        <td>
+                            <form th:action="@{/admin/rooms/{id}/delete(id=${room.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Are you sure you want to delete this room?');">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+
+                                <button type="submit"
+                                        class="btn btn-danger btn-sm">
+                                    Delete Room
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(rooms)}">
+                        <td colspan="5" class="text-muted text-center">
+                            No active trip rooms found.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+</body>
+</html>

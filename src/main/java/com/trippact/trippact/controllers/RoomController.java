@@ -1,23 +1,140 @@
 package com.trippact.trippact.controllers;
 
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.trippact.trippact.account.AccountService.UserView;
+import com.trippact.trippact.account.UserRepository;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 
+import jakarta.servlet.http.HttpSession;
 @Controller
 public class RoomController {
     private final RoomRepository roomRepo;
+    private final UserRepository users;
 
-    public RoomController(RoomRepository roomRepo) {
+    public RoomController(RoomRepository roomRepo, UserRepository users) {
         this.roomRepo = roomRepo;
+        this.users = users;
     }
 
-    @GetMapping("/rooms/create")
-    public String createRoom(Model model) {
-        model.addAttribute("room", new Room());
-        return "create";
+    @GetMapping("/dashboard")
+    public String dashboard(HttpSession session, Model model) {
+        var user = (UserView) session.getAttribute("user");
+        var rooms = roomRepo.findAll().stream().filter(room -> isMember(room, user)).toList();
+        model.addAttribute("currentUser", user);
+        model.addAttribute("rooms", rooms);
+        return "dashboard";
+    }
+
+    // Create a room and include its organizer as the first member.
+    @PostMapping("/rooms/create")
+    public String creatingRoom(@RequestParam String name, @RequestParam String destination,
+                               HttpSession session, RedirectAttributes feedback) {
+        var user = (UserView) session.getAttribute("user");
+        if (name.isBlank() || destination.isBlank()) {
+            feedback.addFlashAttribute("error", "Enter a trip name and destination.");
+            return "redirect:/dashboard";
+        }
+
+        String chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+        SecureRandom rand = new SecureRandom();
+        String tripCode;
+        do {
+            tripCode = "";
+            for (int i = 0; i < 6; i++) {
+                tripCode += chars.charAt(rand.nextInt(chars.length()));
+            }
+        } while (roomRepo.findByTripCode(tripCode) != null);
+        roomRepo.save(new Room(user.id(), name.strip(), destination.strip(), tripCode,
+                new ArrayList<>(List.of(user.email()))));
+        return "redirect:/dashboard";
+    }
+    //getting the room page
+    @GetMapping("/rooms/{id}")
+    public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
+        var user = (UserView) session.getAttribute("user");
+        Room room = requireRoom(id);
+        if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        model.addAttribute("room", room);
+        model.addAttribute("members", users.findByEmailIn(room.getMembers()));
+        return "room";
+    }
+
+    //editing the destination of a room
+    @PostMapping("/rooms/{id}/destination")
+    public String postDestination(@PathVariable("id") Long id, @RequestParam String destination,
+                                  HttpSession session, RedirectAttributes feedback) {
+        Room room = requireOwner(id, (UserView) session.getAttribute("user"));
+        if (destination.isBlank()) {
+            feedback.addFlashAttribute("error", "Enter a destination.");
+            return "redirect:/rooms/" + id;
+        }
+        room.setDestination(destination.strip());
+        roomRepo.save(room);
+        return "redirect:/rooms/" + id;
+    }
+    
+    //joining a room via entering the tripCode
+    @PostMapping("/rooms/join")
+    public String joinRoom(@RequestParam String tripCode, HttpSession session, RedirectAttributes feedback) {
+        var user = (UserView) session.getAttribute("user");
+        Room room = roomRepo.findByTripCode(tripCode.strip().toLowerCase(Locale.ROOT));
+        if(room == null) {
+            feedback.addFlashAttribute("error", "No room was found with that trip code.");
+            return "redirect:/dashboard";
+        }
+        if (!room.getMembers().contains(user.email())) {
+            room.getMembers().add(user.email());
+            roomRepo.save(room);
+        }
+        return "redirect:/rooms/" + room.getId();
+    }
+    //leaving a room
+    @PostMapping("/rooms/{id}/leave")
+    public String leaveRoom(@PathVariable("id") Long roomId, HttpSession session) {
+        var user = (UserView) session.getAttribute("user");
+        Room room = requireRoom(roomId);
+        if (!isMember(room, user) || user.id().equals(room.getOwnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        room.getMembers().remove(user.email());
+        roomRepo.save(room);
+        return "redirect:/dashboard";
+    }
+    //deleting a room
+    @PostMapping("/rooms/{id}/delete")
+    public String deleteRoom(@PathVariable("id") Long id, HttpSession session) {
+        Room room = requireOwner(id, (UserView) session.getAttribute("user"));
+        roomRepo.deleteById(room.getId());
+        return "redirect:/dashboard";
+    }
+
+    private boolean isMember(Room room, UserView user) {
+        return user.id().equals(room.getOwnerId()) || room.getMembers().contains(user.email());
+    }
+
+    private Room requireRoom(Long  id) {
+        return roomRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found."));
+    }
+
+    private Room requireOwner(Long id, UserView user) {
+        Room room = requireRoom(id);
+        if (!user.id().equals(room.getOwnerId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return room;
     }
 }

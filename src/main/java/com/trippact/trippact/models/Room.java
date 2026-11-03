@@ -1,7 +1,7 @@
 package com.trippact.trippact.models;
-
 import java.util.ArrayList;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -13,23 +13,24 @@ import jakarta.persistence.Table;
 public class Room{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
-    private int ownerId;
+    private long id;
+    private long ownerId;
     private String name;
     private String destination;
     private String tripCode;
-    private ArrayList<String> members;
+    @Column(length = 65535)
+    private ArrayList<String> members = new ArrayList<>();
 
-    public int getId() {
+    public long getId() {
         return id;
     }
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
-    public int getOwnerId() {
+    public long getOwnerId() {
         return ownerId;
     }
-    public void setOwnerId(int ownerId) {
+    public void setOwnerId(Long ownerId) {
         this.ownerId = ownerId;
     }
     public String getName() {
@@ -51,21 +52,21 @@ public class Room{
         this.tripCode = tripCode;
     }
     public ArrayList<String> getMembers() {
+        if (members == null) members = new ArrayList<>();
         return members;
     }
     public void setMembers(ArrayList<String> members) {
         this.members = members;
     }
+
     public Room(){}
-    public Room(int ownerId, String name, String destination, String tripCode, ArrayList<String> room_members){
+
+    public Room(Long ownerId, String name, String destination, String tripCode, ArrayList<String> members){
         this.ownerId = ownerId;
         this.name = name;
-        this.destination = destination;
+        this.destination = destination; 
         this.tripCode = tripCode;
-        this.members = new ArrayList<>();
-        for(String member : room_members){
-            this.members.add(member);
-        }   
+        this.members.addAll(members);
     }
     
 }
