@@ -2,7 +2,6 @@ package com.trippact.trippact.controllers;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
@@ -45,6 +44,7 @@ public class RoomController {
     public String creatingRoom(@RequestParam String name, @RequestParam String destination,
                                HttpSession session, RedirectAttributes feedback) {
         var user = (UserView) session.getAttribute("user");
+        var ownerId = user.id();
         if (name.isBlank() || destination.isBlank()) {
             feedback.addFlashAttribute("error", "Enter a trip name and destination.");
             return "redirect:/dashboard";
@@ -59,8 +59,7 @@ public class RoomController {
                 tripCode += chars.charAt(rand.nextInt(chars.length()));
             }
         } while (roomRepo.findByTripCode(tripCode) != null);
-        roomRepo.save(new Room(user.id(), name.strip(), destination.strip(), tripCode,
-                new ArrayList<>(List.of(user.email()))));
+        roomRepo.save(new Room(ownerId, name, destination, tripCode, new ArrayList<>()));
         return "redirect:/dashboard";
     }
     //getting the room page
