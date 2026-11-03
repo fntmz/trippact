@@ -18,16 +18,8 @@
   </div>
   <h1 class="fw-semibold mb-3 text-center">Sign Up</h1>
   <p class="auth-description mb-3 text-center">Already have an account? <a th:href="@{/login}">Log in</a></p>
-  <div class="row g-3 mb-3">
-    <div class="col">
-      <label class="visually-hidden" for="firstName">First name</label>
-      <input class="form-control" type="text" id="firstName" name="firstName" autocomplete="given-name" placeholder="First name" required>
-    </div>
-    <div class="col">
-      <label class="visually-hidden" for="lastName">Last name</label>
-      <input class="form-control" type="text" id="lastName" name="lastName" autocomplete="family-name" placeholder="Last name" required>
-    </div>
-  </div>
+  <label class="visually-hidden" for="displayName">Display name</label>
+  <input class="form-control mb-3" type="text" id="displayName" name="displayName" autocomplete="nickname" placeholder="Display name" maxlength="80" required>
   <label class="visually-hidden" for="email">Email</label>
   <input class="form-control mb-3" type="email" id="email" name="email" autocomplete="email" placeholder="Email" required>
   <label class="visually-hidden" for="password">Password</label>

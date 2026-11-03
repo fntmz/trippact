@@ -39,7 +39,7 @@
                 <h2 id="members-heading" class="h4 mb-3">Members</h2>
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item px-0 text-break" th:each="member : ${room.members}">
-                        <span th:text="|${member.firstName} ${member.lastName}|">Member name</span>
+                        <span th:text="${member.displayName}">Member name</span>
                         <span class="badge organizer-badge ms-2" th:if="${member.id == room.ownerId}">Organizer</span>
                     </li>
                 </ul>
