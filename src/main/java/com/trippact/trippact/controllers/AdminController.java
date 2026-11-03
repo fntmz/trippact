@@ -48,7 +48,7 @@ public class AdminController {
 
     @PostMapping("/admin/rooms/{id}/delete")
     public String deleteRoom(
-            @PathVariable Integer id,
+            @PathVariable Long id,
             HttpSession session,
             RedirectAttributes redirectAttributes) {
 

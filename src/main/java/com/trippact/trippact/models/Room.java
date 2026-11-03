@@ -13,21 +13,21 @@ import jakarta.persistence.Table;
 public class Room{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
-    private Long ownerId;
+    private long id;
+    private long ownerId;
     private String name;
     private String destination;
     private String tripCode;
     @Column(length = 65535)
     private ArrayList<String> members = new ArrayList<>();
 
-    public int getId() {
+    public long getId() {
         return id;
     }
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
-    public Long getOwnerId() {
+    public long getOwnerId() {
         return ownerId;
     }
     public void setOwnerId(Long ownerId) {
