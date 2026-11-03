@@ -1,6 +1,7 @@
 package com.trippact.trippact.models;
 import java.util.ArrayList;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,7 +18,8 @@ public class Room{
     private String name;
     private String destination;
     private String tripCode;
-    private ArrayList<String> members;
+    @Column(length = 65535)
+    private ArrayList<String> members = new ArrayList<>();
 
     public long getId() {
         return id;
@@ -28,7 +30,7 @@ public class Room{
     public long getOwnerId() {
         return ownerId;
     }
-    public void setOwnerId(long ownerId) {
+    public void setOwnerId(Long ownerId) {
         this.ownerId = ownerId;
     }
     public String getName() {
@@ -50,6 +52,7 @@ public class Room{
         this.tripCode = tripCode;
     }
     public ArrayList<String> getMembers() {
+        if (members == null) members = new ArrayList<>();
         return members;
     }
     public void setMembers(ArrayList<String> members) {
@@ -58,14 +61,12 @@ public class Room{
 
     public Room(){}
 
-    public Room(long ownerId, String name, String destination, String tripCode, ArrayList<String> members){
+    public Room(Long ownerId, String name, String destination, String tripCode, ArrayList<String> members){
         this.ownerId = ownerId;
         this.name = name;
         this.destination = destination; 
         this.tripCode = tripCode;
-        for(String member : members){
-            this.members.add(member);
-        }
+        this.members.addAll(members);
     }
     
 }

@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService;
+import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.RegisterForm;
 
 import jakarta.servlet.http.Cookie;
@@ -27,13 +29,14 @@ public class AuthController {
     }
 
     @GetMapping("/")
-    String home() {
-        return "redirect:/dashboard";
+    String home(HttpSession session) {
+        return homeRedirect((UserView) session.getAttribute("user"));
     }
 
     @GetMapping("/login")
     String login(HttpSession session) {
-        return session.getAttribute("user") == null ? "login" : "redirect:/dashboard";
+        var user = (UserView) session.getAttribute("user");
+        return user == null ? "login" : homeRedirect(user);
     }
 
     @PostMapping("/login")
@@ -46,7 +49,7 @@ public class AuthController {
         request.changeSessionId();
         session.setAttribute("user", user);
         session.removeAttribute("csrfToken");
-        return "redirect:/dashboard";
+        return homeRedirect(user);
     }
 
     @PostMapping("/logout")
@@ -63,7 +66,8 @@ public class AuthController {
 
     @GetMapping("/register")
     String registerPage(HttpSession session, Model model) {
-        if (session.getAttribute("user") != null) return "redirect:/dashboard";
+        var user = (UserView) session.getAttribute("user");
+        if (user != null) return homeRedirect(user);
         model.addAttribute("registerForm", new RegisterForm());
         return "register";
     }
@@ -78,5 +82,9 @@ public class AuthController {
             return "register";
         }
         return "redirect:/login?registered";
+    }
+
+    private String homeRedirect(UserView user) {
+        return user.role() == AccountRole.ADMIN ? "redirect:/admin" : "redirect:/dashboard";
     }
 }

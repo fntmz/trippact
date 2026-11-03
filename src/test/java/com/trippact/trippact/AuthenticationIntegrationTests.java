@@ -1,7 +1,12 @@
 package com.trippact.trippact;
 
 import com.trippact.trippact.account.*;
+import com.trippact.trippact.controllers.RoomController;
+import com.trippact.trippact.models.Room;
+import com.trippact.trippact.models.RoomRepository;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,6 +23,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -29,10 +35,14 @@ class AuthenticationIntegrationTests extends DatabaseTestSupport {
     private static final String PASSWORD = "Password123!";
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
+    @Autowired RoomRepository rooms;
     @Autowired PasswordEncoder passwords;
 
     @BeforeEach
-    void resetAccounts() { users.deleteAllInBatch(); }
+    void resetAccounts() {
+        rooms.deleteAllInBatch();
+        users.deleteAllInBatch();
+    }
 
     @Test
     void registrationNormalizesEmailHashesPasswordAndAlwaysCreatesUser() throws Exception {
@@ -137,12 +147,15 @@ class AuthenticationIntegrationTests extends DatabaseTestSupport {
 
     @ParameterizedTest
     @EnumSource(AccountRole.class)
-    void allRolesUseDashboardWithoutUserDirectory(AccountRole role) throws Exception {
+    void rolesHaveSeparateHomePagesAndCanUseRoomDashboard(AccountRole role) throws Exception {
         var account = addUser("jad@example.com", role);
         var otherUser = addUser("member@example.com", AccountRole.USER);
         var session = login(account.getEmail());
         assertThat(((AccountService.UserView) session.getAttribute("user")).role()).isEqualTo(role);
-        mvc.perform(get("/").session(session)).andExpect(redirectedUrl("/dashboard"));
+        String home = role == AccountRole.ADMIN ? "/admin" : "/dashboard";
+        for (String path : new String[]{"/", "/login", "/register"}) {
+            mvc.perform(get(path).session(session)).andExpect(redirectedUrl(home));
+        }
         mvc.perform(get("/dashboard").session(session))
                 .andExpect(status().isOk()).andExpect(view().name("dashboard"))
                 .andExpect(model().attributeDoesNotExist("users"))
@@ -155,10 +168,127 @@ class AuthenticationIntegrationTests extends DatabaseTestSupport {
     }
 
     @Test
-    void adminRouteIsNoLongerMapped() throws Exception {
+    void adminDashboardListsUsersAndRoomsAndItsFormsWork() throws Exception {
         addUser("admin@example.com", AccountRole.ADMIN);
-        mvc.perform(get("/admin").session(login("admin@example.com")))
-                .andExpect(status().isNotFound());
+        var owner = addUser("owner@example.com", AccountRole.USER);
+        var room = rooms.save(new Room(owner.getId(), "Admin visible trip", "Vancouver", "abc123",
+                new ArrayList<>(List.of(owner.getEmail()))));
+        var session = login("admin@example.com");
+        mvc.perform(get("/admin").session(session))
+                .andExpect(status().isOk()).andExpect(view().name("admin"))
+                .andExpect(model().attributeExists("users", "rooms"))
+                .andExpect(content().string(containsString(owner.getEmail())))
+                .andExpect(content().string(containsString(room.getName())))
+                .andExpect(content().string(containsString("value=\"" + session.getAttribute("csrfToken") + "\"")))
+                .andExpect(content().string(not(containsString(owner.getPasswordHash()))));
+        mvc.perform(post("/admin/rooms/" + room.getId() + "/delete").session(session))
+                .andExpect(status().isForbidden());
+        assertThat(rooms.existsById(room.getId())).isTrue();
+        mvc.perform(formPost("/admin/rooms/" + room.getId() + "/delete", session))
+                .andExpect(redirectedUrl("/admin"));
+        assertThat(rooms.existsById(room.getId())).isFalse();
+        mvc.perform(formPost("/logout", session)).andExpect(redirectedUrl("/login?logout"));
+    }
+
+    @Test
+    void roomControllerDashboardListsOnlyOwnedAndJoinedRooms() throws Exception {
+        var current = addUser("jad@example.com", AccountRole.USER);
+        var other = addUser("other@example.com", AccountRole.USER);
+        rooms.save(new Room(current.getId(), "Owned trip", "Vancouver", "own123", new ArrayList<>()));
+        rooms.save(new Room(other.getId(), "Joined trip", "Toronto", "join12",
+                new ArrayList<>(List.of(current.getEmail(), other.getEmail()))));
+        rooms.save(new Room(other.getId(), "Private trip", "Calgary", "priv12",
+                new ArrayList<>(List.of(other.getEmail()))));
+        mvc.perform(get("/dashboard").session(login(current.getEmail())))
+                .andExpect(status().isOk()).andExpect(handler().handlerType(RoomController.class))
+                .andExpect(model().attribute("rooms", hasSize(2)))
+                .andExpect(content().string(containsString("Owned trip")))
+                .andExpect(content().string(containsString("Joined trip")))
+                .andExpect(content().string(not(containsString("Private trip"))));
+    }
+
+    @Test
+    void roomsCanBeCreatedJoinedOpenedLeftEditedAndDeletedUsingSessionUser() throws Exception {
+        var owner = addUser("owner@example.com", AccountRole.USER);
+        var member = addUser("member@example.com", AccountRole.USER);
+        var ownerSession = login(owner.getEmail());
+        var memberSession = login(member.getEmail());
+        mvc.perform(formPost("/rooms/create", ownerSession)
+                        .param("name", "  Summer trip  ").param("destination", "  Vancouver  "))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(rooms.count()).isEqualTo(1);
+        var room = rooms.findAll().getFirst();
+        assertThat(room.getOwnerId()).isEqualTo(owner.getId());
+        assertThat(room.getMembers()).containsExactly(owner.getEmail());
+        assertThat(room.getName()).isEqualTo("Summer trip");
+        mvc.perform(get("/dashboard").session(ownerSession))
+                .andExpect(content().string(containsString(room.getName())));
+        mvc.perform(get("/dashboard").session(memberSession))
+                .andExpect(content().string(not(containsString(room.getName()))));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(formPost("/rooms/join", memberSession)
+                            .param("tripCode", " " + room.getTripCode().toUpperCase(java.util.Locale.ROOT) + " "))
+                    .andExpect(redirectedUrl("/rooms/" + room.getId()));
+        }
+        assertThat(rooms.findById(room.getId()).orElseThrow().getMembers())
+                .containsExactly(owner.getEmail(), member.getEmail());
+        mvc.perform(get("/rooms/" + room.getId()).session(memberSession))
+                .andExpect(status().isOk()).andExpect(view().name("room"))
+                .andExpect(content().string(containsString("<span>owner</span>")))
+                .andExpect(content().string(containsString("<span>member</span>")))
+                .andExpect(content().string(not(containsString("Organizer Settings"))));
+        mvc.perform(get("/rooms/" + room.getId()).session(ownerSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Organizer Settings")));
+        mvc.perform(get("/dashboard").session(memberSession))
+                .andExpect(content().string(containsString(room.getName())));
+        mvc.perform(formPost("/rooms/" + room.getId() + "/leave", memberSession))
+                .andExpect(redirectedUrl("/dashboard"));
+        mvc.perform(get("/dashboard").session(memberSession))
+                .andExpect(content().string(not(containsString(room.getName()))));
+        mvc.perform(get("/rooms/" + room.getId()).session(memberSession)).andExpect(status().isForbidden());
+        mvc.perform(formPost("/rooms/" + room.getId() + "/destination", ownerSession).param("destination", "Toronto"))
+                .andExpect(redirectedUrl("/rooms/" + room.getId()));
+        assertThat(rooms.findById(room.getId()).orElseThrow().getDestination()).isEqualTo("Toronto");
+        mvc.perform(formPost("/rooms/" + room.getId() + "/delete", ownerSession))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(rooms.existsById(room.getId())).isFalse();
+    }
+
+    @Test
+    void roomMembershipCanStoreLongAccountEmails() throws Exception {
+        String email = "a".repeat(64) + "@" + "b".repeat(60) + "." + "c".repeat(60) + "." + "d".repeat(60) + ".com";
+        users.save(new AppUser("Long email", email, passwords.encode(PASSWORD), AccountRole.USER));
+        var session = login(email);
+        mvc.perform(formPost("/rooms/create", session).param("name", "Long email trip").param("destination", "Vancouver"))
+                .andExpect(redirectedUrl("/dashboard"));
+        assertThat(rooms.findAll().getFirst().getMembers()).containsExactly(email);
+        mvc.perform(get("/dashboard").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Long email trip")));
+    }
+
+    @Test
+    void roomMembershipAndOwnershipAreCheckedOnTheServer() throws Exception {
+        var owner = addUser("owner@example.com", AccountRole.USER);
+        var member = addUser("member@example.com", AccountRole.USER);
+        var outsider = addUser("outsider@example.com", AccountRole.USER);
+        var room = rooms.save(new Room(owner.getId(), "Private trip", "Vancouver", "abc123",
+                new ArrayList<>(List.of(owner.getEmail(), member.getEmail()))));
+        var ownerSession = login(owner.getEmail());
+        var memberSession = login(member.getEmail());
+        var outsiderSession = login(outsider.getEmail());
+        mvc.perform(get("/rooms/" + room.getId()).session(outsiderSession)).andExpect(status().isForbidden());
+        for (var session : List.of(memberSession, outsiderSession)) {
+            mvc.perform(formPost("/rooms/" + room.getId() + "/destination", session).param("destination", "Toronto"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(formPost("/rooms/" + room.getId() + "/delete", session)).andExpect(status().isForbidden());
+        }
+        mvc.perform(formPost("/rooms/" + room.getId() + "/leave", ownerSession)).andExpect(status().isForbidden());
+        mvc.perform(formPost("/rooms/" + room.getId() + "/leave", outsiderSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/rooms/2147483647").session(ownerSession)).andExpect(status().isNotFound());
+        mvc.perform(formPost("/rooms/join", outsiderSession).param("tripCode", "missing"))
+                .andExpect(redirectedUrl("/dashboard")).andExpect(flash().attributeExists("error"));
+        assertThat(rooms.findById(room.getId()).orElseThrow().getDestination()).isEqualTo("Vancouver");
     }
 
     @Test
@@ -269,10 +399,12 @@ class AuthenticationIntegrationTests extends DatabaseTestSupport {
     }
 
     private MockHttpSession login(String email) throws Exception {
+        var account = users.findByEmail(email).orElseThrow();
+        String home = account.getRole() == AccountRole.ADMIN ? "/admin" : "/dashboard";
         var session = anonymousSession();
         mvc.perform(formPost("/login", session).param("email", email).param("password", PASSWORD))
-                .andExpect(redirectedUrl("/dashboard"));
-        mvc.perform(get("/dashboard").session(session)).andExpect(status().isOk());
+                .andExpect(redirectedUrl(home));
+        mvc.perform(get(home).session(session)).andExpect(status().isOk());
         return session;
     }
 

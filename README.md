@@ -137,7 +137,7 @@ Settings live in `src/main/resources/application.properties`. Any API keys or se
 
 ## Authentication
 
-`AuthController` checks login credentials through `AccountService` and stores a password-free user in `HttpSession` with `session.setAttribute("user", user)`. Controllers read it with `session.getAttribute("user")`, and templates can read `${session.user}`. Login changes the session ID; logout invalidates the session and clears the `JSESSIONID` cookie. Sessions expire after 30 minutes of inactivity. Both account roles use `/dashboard`.
+`AuthController` checks login credentials through `AccountService` and stores a password-free user in `HttpSession` with `session.setAttribute("user", user)`. Controllers read it with `session.getAttribute("user")`, and templates can read `${session.user}`. Login changes the session ID; logout invalidates the session and clears the `JSESSIONID` cookie. Sessions expire after 30 minutes of inactivity. Admins are redirected to `/admin`; regular users are redirected to `/dashboard`. `AdminController` serves the admin page, while `RoomController` serves `/dashboard` with the rooms the current user owns or has joined. Room membership uses account email addresses, and the room page looks up the corresponding display names.
 
 `SecurityConfig` contains the shared session and form-token checks: protected pages require `session.user`, admin URLs require the admin role, and POST forms must include `<input type="hidden" name="_csrf" th:value="${csrfToken}">`. Missing or incorrect tokens are rejected. Login, registration, CSS, and the error page are public. The only Spring Security dependency is `spring-security-crypto`, used for BCrypt password hashing; authentication uses `HttpSession` directly.
 
