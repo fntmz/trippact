@@ -1,5 +1,5 @@
 body {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Roboto', system-ui, sans-serif;
     background: linear-gradient(180deg, #eef3ff 0, #fdfcfd 400px);
     min-height: 100vh;
     color: #000;
@@ -48,7 +48,7 @@ h3 {
 }
 
 a {
-    color: #b8a6df;
+    color: #6b4da8;
 }
 
 .text-muted {
@@ -157,4 +157,32 @@ a {
         padding-top: 28px !important;
         padding-bottom: 28px !important;
     }
+}
+
+.site-header .brand {
+    border: 0;
+    padding: 0;
+    text-decoration: none;
+}
+
+.site-header .brand:hover {
+    background: transparent;
+}
+
+.site-header nav form {
+    margin: 0;
+}
+
+.invitation-card {
+    max-width: 560px;
+}
+
+.invite-code {
+    color: #2a4bc4;
+    overflow-wrap: anywhere;
+}
+
+:focus-visible {
+    outline: 3px solid #2a4bc4;
+    outline-offset: 3px;
 }
