@@ -1,5 +1,4 @@
 package com.trippact.trippact.models;
-
 import java.util.ArrayList;
 
 import jakarta.persistence.Entity;
@@ -56,16 +55,17 @@ public class Room{
     public void setMembers(ArrayList<String> members) {
         this.members = members;
     }
+
     public Room(){}
-    public Room(int ownerId, String name, String destination, String tripCode, ArrayList<String> room_members){
+
+    public Room(int ownerId, String name, String destination, String tripCode, ArrayList<String> members){
         this.ownerId = ownerId;
         this.name = name;
-        this.destination = destination;
+        this.destination = destination; 
         this.tripCode = tripCode;
-        this.members = new ArrayList<>();
-        for(String member : room_members){
+        for(String member : members){
             this.members.add(member);
-        }   
+        }
     }
     
 }
