@@ -13,6 +13,7 @@
 <body class="d-flex align-items-center justify-content-center min-vh-100">
 <main class="box">
     <form th:action="@{/register}" th:object="${registerForm}" method="post">
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
         <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger auth-error py-2 mb-3" role="alert">
             <ul class="mb-0 ps-3"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
         </div>

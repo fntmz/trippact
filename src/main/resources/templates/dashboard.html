@@ -15,34 +15,22 @@
     <div class="container py-3 d-flex justify-content-between align-items-center">
         <span class="h4 mb-0 text-black">TripPact</span>
         <nav class="d-flex gap-2 align-items-center" aria-label="Main navigation">
-                <a class="text-black" th:if="${currentUser.role().name() == 'ADMIN'}" th:href="@{/admin}">Admin overview</a>
-                <form th:action="@{/logout}" method="post">
-                    <button class="btn btn-gray" type="submit">Log out</button>
-                </form>
-            </nav>
+            <form th:action="@{/logout}" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <button class="btn btn-gray" type="submit">Log out</button>
+            </form>
+        </nav>
     </div>
 </header>
 <main class="container py-5">
-    <h1 class="fw-semibold" th:text="${currentUser.role().name() == 'ADMIN' ? 'Admin overview' : 'Welcome Back!'}">Welcome Back!</h1>
+    <h1 class="fw-semibold">Welcome Back!</h1>
     <p class="text-muted mb-4">Welcome, <strong th:text="${currentUser.displayName()}"></strong>. Create a room or join your friends to start planning.</p>
     <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
     <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
-    <section class="card p-4 mb-4" th:if="${currentUser.role().name() == 'ADMIN'}" aria-labelledby="users-heading">
-            <h2 id="users-heading" class="h4">Registered users</h2>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th></tr></thead>
-                    <tbody><tr th:each="user : ${users}">
-                        <td th:text="${user.displayName()}"></td>
-                        <td th:text="${user.email()}"></td>
-                        <td th:text="${user.role()}"></td>
-                    </tr></tbody>
-                </table>
-            </div>
-        </section>
-        <div class="row g-3 mb-3">
+    <div class="row g-3 mb-3">
         <section class="col-md-6" aria-labelledby="join-heading">
             <form class="card p-4" th:action="@{/rooms/join}" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <h2 id="join-heading" class="h4">Join A Room</h2>
                 <p class="text-muted">Enter the trip code shared by your group.</p>
                 <label for="tripCode" class="form-label">Trip Code</label>
@@ -53,6 +41,7 @@
         </section>
         <section class="col-md-6" aria-labelledby="create-heading">
             <form class="card p-4" th:action="@{/rooms/create}" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <h2 id="create-heading" class="h4">Create A Room</h2>
                 <p class="text-muted">Give your trip a name and bring everyone together.</p>
                 <label for="roomName" class="form-label">Trip Name</label>

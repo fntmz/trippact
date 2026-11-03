@@ -1,8 +1,8 @@
 package com.trippact.trippact.account;
 
-import java.util.List;
-import org.springframework.data.domain.Sort;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
     private final UserRepository users;
     private final PasswordEncoder passwords;
+    private final String dummyPasswordHash;
 
     public AccountService(UserRepository users, PasswordEncoder passwords) {
         this.users = users;
         this.passwords = passwords;
+        this.dummyPasswordHash = passwords.encode("unused-password");
     }
 
     @Transactional
@@ -27,20 +29,17 @@ public class AccountService {
                 passwords.encode(form.getPassword()), AccountRole.USER));
     }
 
-    public AppUser requireUser(String email) {
-        return users.findByEmail(RegisterForm.normalizeEmail(email))
-                .orElseThrow(() -> new UsernameNotFoundException("Invalid email or password."));
+    public Optional<UserView> authenticate(String email, String password) {
+        if (password == null || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            return Optional.empty();
+        }
+        var user = users.findByEmail(RegisterForm.normalizeEmail(email)).orElse(null);
+        // Check a hash even for unknown emails, keeping failed logins similar in cost.
+        boolean matches = passwords.matches(password, user == null ? dummyPasswordHash : user.getPasswordHash());
+        return user != null && matches ? Optional.of(UserView.from(user)) : Optional.empty();
     }
 
-    public UserView view(String email) {
-        return UserView.from(requireUser(email));
-    }
-
-    public List<UserView> listUsers() {
-        return users.findAll(Sort.by("id")).stream().map(UserView::from).toList();
-    }
-
-    public record UserView(Long id, String displayName, String email, AccountRole role) {
+    public record UserView(Long id, String displayName, String email, AccountRole role) implements Serializable {
         static UserView from(AppUser user) {
             return new UserView(user.getId(), user.getDisplayName(), user.getEmail(), user.getRole());
         }

@@ -63,6 +63,12 @@ docker run -p 8080:8080 trippact
 
 Settings live in `src/main/resources/application.properties`. Any API keys or secrets (for example, for weather or currency data) should be supplied through environment variables rather than committed to the repo.
 
+## Authentication
+
+`AuthController` checks login credentials through `AccountService` and stores a password-free user in `HttpSession` with `session.setAttribute("user", user)`. Controllers read it with `session.getAttribute("user")`, and templates can read `${session.user}`. Login changes the session ID; logout invalidates the session and clears the `JSESSIONID` cookie. Sessions expire after 30 minutes of inactivity. Both account roles use `/dashboard`.
+
+`SecurityConfig` contains the shared session and form-token checks: protected pages require `session.user`, admin URLs require the admin role, and POST forms must include `<input type="hidden" name="_csrf" th:value="${csrfToken}">`. Missing or incorrect tokens are rejected. Login, registration, CSS, and the error page are public. The only Spring Security dependency is `spring-security-crypto`, used for BCrypt password hashing; authentication uses `HttpSession` directly.
+
 ## Project Structure
 
 ```
