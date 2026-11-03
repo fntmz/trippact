@@ -64,7 +64,7 @@ public class RoomController {
     }
     //getting the room page
     @GetMapping("/rooms/{id}")
-    public String getRoom(@PathVariable("id") int id, Model model, HttpSession session) {
+    public String getRoom(@PathVariable("id") long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -75,7 +75,7 @@ public class RoomController {
 
     //editing the destination of a room
     @PostMapping("/rooms/{id}/destination")
-    public String postDestination(@PathVariable("id") int id, @RequestParam String destination,
+    public String postDestination(@PathVariable("id") long id, @RequestParam String destination,
                                   HttpSession session, RedirectAttributes feedback) {
         Room room = requireOwner(id, (UserView) session.getAttribute("user"));
         if (destination.isBlank()) {
@@ -104,7 +104,7 @@ public class RoomController {
     }
     //leaving a room
     @PostMapping("/rooms/{id}/leave")
-    public String leaveRoom(@PathVariable("id") int roomId, HttpSession session) {
+    public String leaveRoom(@PathVariable("id") long  roomId, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(roomId);
         if (!isMember(room, user) || user.id().equals(room.getOwnerId())) {
@@ -116,7 +116,7 @@ public class RoomController {
     }
     //deleting a room
     @PostMapping("/rooms/{id}/delete")
-    public String deleteRoom(@PathVariable("id") int id, HttpSession session) {
+    public String deleteRoom(@PathVariable("id") long id, HttpSession session) {
         Room room = requireOwner(id, (UserView) session.getAttribute("user"));
         roomRepo.deleteById(room.getId());
         return "redirect:/dashboard";
@@ -131,7 +131,7 @@ public class RoomController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found."));
     }
 
-    private Room requireOwner(int id, UserView user) {
+    private Room requireOwner(long id, UserView user) {
         Room room = requireRoom(id);
         if (!user.id().equals(room.getOwnerId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return room;
