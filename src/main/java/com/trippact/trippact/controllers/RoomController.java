@@ -3,7 +3,7 @@ package com.trippact.trippact.controllers;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Locale;
-
+import java.util.List
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -59,7 +59,8 @@ public class RoomController {
                 tripCode += chars.charAt(rand.nextInt(chars.length()));
             }
         } while (roomRepo.findByTripCode(tripCode) != null);
-        roomRepo.save(new Room(ownerId, name, destination, tripCode, new ArrayList<>()));
+        roomRepo.save(new Room(user.id(), name.strip(), destination.strip(), tripCode,
+                new ArrayList<>(List.of(user.email()))));
         return "redirect:/dashboard";
     }
     //getting the room page
