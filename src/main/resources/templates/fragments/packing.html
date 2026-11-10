@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shared Packing List | TripPact</title>
+    <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<div th:fragment="packing">
+    <div class="mb-4">
+        <h2 id="packing-heading" class="h4">Shared Packing List</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card p-4">
+                <!-- Connect a POST form and CSRF token when the packing route is agreed. -->
+                <fieldset>
+                    <legend class="h5 mb-3">Add a packing item</legend>
+                    <label class="form-label" for="packing-name">Item name</label>
+                    <input class="form-control mb-3" id="packing-name" name="name" type="text" placeholder="e.g. Water bottles" required>
+                    <label class="form-label" for="packing-quantity">Quantity</label>
+                    <input class="form-control mb-3" id="packing-quantity" name="quantity" type="number" min="1" step="1" value="1" required>
+                    <button class="btn btn-gray w-100" type="button" disabled>Add item</button>
+                </fieldset>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card p-4">
+                <h3 class="h5">Items to bring</h3>
+                <!-- Replace the empty state with quantity, claimant, and packed status rows. -->
+                <!-- Add claim/unclaim and packed/unpacked POST controls when connected. -->
+<!-- Temporary sample. Replace with backend packing data later. -->
+                <article class="border rounded p-3 mt-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h4 class="h6 mb-1">Water bottles</h4>
+                        <span class="badge organizer-badge">Not packed</span>
+                    </div>
+
+                    <p class="text-muted small mb-2">Quantity: 6</p>
+                    <p class="small mb-3">Unclaimed</p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-gray btn-sm" type="button">I'll bring this</button>
+                        <button class="btn btn-gray btn-sm" type="button" disabled>
+                            Mark packed
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

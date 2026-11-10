@@ -1,0 +1,62 @@
+<!Doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Itinerary &amp; Voting | TripPact</title>
+    <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<div th:fragment="itinerary">
+    <div class="mb-4">
+        <h2 id="itinerary-heading" class="h4">Itinerary &amp; Voting</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card p-4">
+                <fieldset>
+                    <legend class="h5 mb-3">Suggest an activity</legend>
+                    <label class="form-label" for="activity-title">Activity</label>
+                    <input class="form-control mb-3" id="activity-title" name="title" type="text" placeholder="e.g. Visit the aquarium" required>
+                    <label class="form-label" for="activity-description">Description</label>
+                    <textarea class="form-control mb-3" id="activity-description" name="description" rows="3" placeholder="Add details for your group"></textarea>
+                    <label class="form-label" for="activity-date">Date</label>
+                    <input class="form-control mb-3" id="activity-date" name="date" type="date">
+                    <label class="form-label" for="activity-time">Time</label>
+                    <input class="form-control mb-3" id="activity-time" name="time" type="time">
+                    <button class="btn btn-gray w-100" type="button" disabled>Add activity</button>
+                </fieldset>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card p-4 mb-3">
+                <h3 class="h5">Activity proposals</h3>
+                <article class="border rounded p-3 mt-3">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h4 class="h6 mb-1">Visit the aquarium</h4>
+                        <span class="badge organizer-badge">Proposed</span>
+                    </div>
+                    <p class="text-muted small mb-2">November 21, 2026 at 10:00 AM</p>
+                    <p class="mb-2">Explore the aquarium before lunch</p>
+                    <p class="text-muted small mb-3">Suggested by Alex</p>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="small me-2">3 votes</span>
+                        <button class="btn btn-gray btn-sm" type="button">Upvote</button>
+                        <button class="btn btn-gray btn-sm" type="button">Downvote</button>
+                        <!-- Organizer controls -->
+                        <button class="btn btn-gray btn-sm" type="button">Approve</button>
+                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
+                    </div>
+                </article>
+            </div>
+            <div class="card p-4">
+                <h3 class="h5">Approved itinerary</h3>
+                <!-- Add organizer-only approve/delete forms to proposals when connected -->
+                <p class="text-muted mb-0">Activities approved by your organizer will appear here</p>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
