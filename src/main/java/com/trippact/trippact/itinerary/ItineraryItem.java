@@ -15,7 +15,7 @@ public class ItineraryItem {
     private Long id;
     private long roomId;
     private long proposerId;
-    private String name;
+    private String title;
     private String description;
     private LocalDateTime datetimePosted;
     private boolean isApproved;
@@ -25,20 +25,20 @@ public class ItineraryItem {
 
     public ItineraryItem() {
     }
-    public ItineraryItem(long roomId, long proposerId,String name, String description, LocalDateTime datetimePosted, boolean isApproved) {
+    public ItineraryItem(long roomId, long proposerId,String title, String description, LocalDateTime datetimePosted, boolean isApproved) {
         this.roomId = roomId;
         this.proposerId = proposerId;
-        this.name = name;
+        this.title = title;
         this.description = description;
         this.datetimePosted = datetimePosted;
         this.isApproved = isApproved;
         this.cost = null;
     }
 
-    public ItineraryItem(long roomId, long proposerId, String name, String description, LocalDateTime datetimePosted, boolean isApproved, Long cost) {
+    public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime datetimePosted, boolean isApproved, Long cost) {
         this.roomId = roomId;
         this.proposerId = proposerId;
-        this.name = name;
+        this.title = title;
         this.description = description;
         this.datetimePosted = datetimePosted;
         this.isApproved = isApproved;
@@ -54,12 +54,12 @@ public class ItineraryItem {
         this.id = id;
     }
 
-    public String getName() {
-        return name;
+    public String getTitle() {
+        return title;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public String getDescription() {
