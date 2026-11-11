@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService;
 import com.trippact.trippact.account.AccountService.UserView;
+import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.RegisterForm;
 
 import jakarta.servlet.http.Cookie;
@@ -19,6 +20,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
 
 @Controller
 public class AuthController {
