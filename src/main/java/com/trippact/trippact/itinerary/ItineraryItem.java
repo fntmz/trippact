@@ -1,6 +1,6 @@
 package com.trippact.trippact.itinerary;
-import java.time.LocalDate;
-import java.time.LocalTime;
+
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,29 +13,37 @@ public class ItineraryItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private long roomId;
+    private long proposerId;
     private String name;
     private String description;
-    private LocalDate datePosted;
-    private LocalTime timePosted;
+    private LocalDateTime datetimePosted;
+    private boolean isApproved;
     private Long cost;
 
     // Constructors, getters, and setters
 
     public ItineraryItem() {
     }
-    public ItineraryItem(String name, String description, LocalDate datePosted, LocalTime timePosted, Long cost) {
+    public ItineraryItem(long roomId, long proposerId,String name, String description, LocalDateTime datetimePosted, boolean isApproved) {
+        this.roomId = roomId;
+        this.proposerId = proposerId;
         this.name = name;
         this.description = description;
-        this.datePosted = datePosted;
-        this.timePosted = timePosted;
-        this.cost = cost;
-    }
-    public ItineraryItem(String name, String description, LocalDate datePosted, LocalTime timePosted) {
-        this.name = name;
-        this.description = description;
-        this.datePosted = datePosted;
-        this.timePosted = timePosted;
+        this.datetimePosted = datetimePosted;
+        this.isApproved = isApproved;
         this.cost = null;
+    }
+
+    public ItineraryItem(long roomId, long proposerId, String name, String description, LocalDateTime datetimePosted, boolean isApproved, Long cost) {
+        this.roomId = roomId;
+        this.proposerId = proposerId;
+        this.name = name;
+        this.description = description;
+        this.datetimePosted = datetimePosted;
+        this.isApproved = isApproved;
+        this.cost = cost;
+        
     }
 
     public Long getId() {
@@ -62,28 +70,43 @@ public class ItineraryItem {
         this.description = description;
     }
 
-    public LocalDate getDatePosted() {
-        return datePosted;
+    public LocalDateTime getDatetimePosted() {
+        return datetimePosted;
     }
 
-    public void setDatePosted(LocalDate datePosted) {
-        this.datePosted = datePosted;
+    public void setDatetimePosted(LocalDateTime datetimePosted) {
+        this.datetimePosted = datetimePosted;
     }
-
-    public LocalTime getTimePosted() {
-        return timePosted;
-    }
-
-    public void setTimePosted(LocalTime timePosted) {
-        this.timePosted = timePosted;
-    }
-
     public Long getCost() {
         return cost;
     }
 
     public void setCost(Long cost) {
         this.cost = cost;
+    }
+
+    public long getRoomId() {
+        return roomId;
+    }
+
+    public void setRoomId(long roomId) {
+        this.roomId = roomId;
+    }
+
+    public long getProposerId() {
+        return proposerId;
+    }
+
+    public void setProposerId(long proposerId) {
+        this.proposerId = proposerId;
+    }
+
+    public boolean isApproved() {
+        return isApproved;
+    }
+
+    public void setApproved(boolean approved) {
+        isApproved = approved;
     }
 
 }
