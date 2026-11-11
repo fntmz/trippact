@@ -17,7 +17,7 @@ public class ItineraryItem {
     private long proposerId;
     private String title;
     private String description;
-    private LocalDateTime datetimePosted;
+    private LocalDateTime scheduledAt;
     private boolean isApproved;
     private Long cost;
 
@@ -25,22 +25,22 @@ public class ItineraryItem {
 
     public ItineraryItem() {
     }
-    public ItineraryItem(long roomId, long proposerId,String title, String description, LocalDateTime datetimePosted, boolean isApproved) {
+    public ItineraryItem(long roomId, long proposerId,String title, String description, LocalDateTime scheduledAt, boolean isApproved) {
         this.roomId = roomId;
         this.proposerId = proposerId;
         this.title = title;
         this.description = description;
-        this.datetimePosted = datetimePosted;
+        this.scheduledAt = scheduledAt;
         this.isApproved = isApproved;
         this.cost = null;
     }
 
-    public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime datetimePosted, boolean isApproved, Long cost) {
+    public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime scheduledAt, boolean isApproved, Long cost) {
         this.roomId = roomId;
         this.proposerId = proposerId;
         this.title = title;
         this.description = description;
-        this.datetimePosted = datetimePosted;
+        this.scheduledAt = scheduledAt;
         this.isApproved = isApproved;
         this.cost = cost;
         
@@ -70,12 +70,12 @@ public class ItineraryItem {
         this.description = description;
     }
 
-    public LocalDateTime getDatetimePosted() {
-        return datetimePosted;
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
     }
 
-    public void setDatetimePosted(LocalDateTime datetimePosted) {
-        this.datetimePosted = datetimePosted;
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
     }
     public Long getCost() {
         return cost;
