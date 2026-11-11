@@ -58,7 +58,7 @@ public class RoomController {
                 tripCode += chars.charAt(rand.nextInt(chars.length()));
             }
         } while (roomRepo.findByTripCode(tripCode) != null);
-        
+            
         return "redirect:/dashboard";
     }
     //getting the room page
