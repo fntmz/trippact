@@ -19,9 +19,8 @@
 </header>
 <main class="container pt-4 pb-5">
     <div class="room-tools d-flex flex-wrap justify-content-center mb-4" role="group" aria-label="Trip planning tools">
-        <button type="button" class="btn room-tool-button">Itinerary</button>
-        <button type="button" class="btn room-tool-button">Voting</button>
-        <button type="button" class="btn room-tool-button">Packing &amp; Tasks</button>
+        <a class="btn room-tool-button" href="#itinerary-panel" data-room-tab="itinerary-panel">Itinerary &amp; Voting</a>
+        <a class="btn room-tool-button" href="#packing-panel" data-room-tab="packing-panel">Packing List</a>
         <button type="button" class="btn room-tool-button">Expenses</button>
         <button type="button" class="btn room-tool-button">Weather</button>
     </div>
@@ -33,6 +32,14 @@
     </div>
     <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
     <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+    <div class="room-planning mb-4">
+        <section id="itinerary-panel" class="room-planning-panel" aria-labelledby="itinerary-heading">
+            <div th:replace="~{fragments/itinerary :: itinerary}"></div>
+        </section>
+        <section id="packing-panel" class="room-planning-panel" aria-labelledby="packing-heading">
+            <div th:replace="~{fragments/packing :: packing}"></div>
+        </section>
+    </div>
     <div class="row g-4">
         <section class="col-md-6" aria-labelledby="members-heading">
             <div class="card p-4">
@@ -56,7 +63,7 @@
                 </form>
                 <form th:action="@{/rooms/{id}/delete(id=${room.id})}" method="post">
                     <input type="hidden" name="_csrf" th:value="${csrfToken}">
-                    <p class="text-muted">Deleting this room removes it for everyone.</p>
+                    <p class="text-muted">Deleting this room removes it for everyone</p>
                     <button type="submit" class="btn btn-danger fw-bold">Delete room</button>
                 </form>
             </div>
@@ -71,5 +78,6 @@
         </div>
     </div>
 </main>
+<script src="../static/js/room-tabs.js" th:src="@{/js/room-tabs.js}" defer></script>
 </body>
 </html>
