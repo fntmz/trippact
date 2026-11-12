@@ -51,6 +51,10 @@ public class ItineraryItem {
         
     }
 
+
+    public void approve() {
+        this.isApproved = true;
+    }
     public Long getId() {
         return id;
     }
