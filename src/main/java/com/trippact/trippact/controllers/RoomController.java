@@ -21,8 +21,6 @@ import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 
 import jakarta.servlet.http.HttpSession;
-
-
 @Controller
 public class RoomController {
     private final RoomRepository roomRepo;
@@ -67,7 +65,7 @@ public class RoomController {
     }
     //getting the room page
     @GetMapping("/rooms/{id}")
-    public String getRoom(@PathVariable("id") int id, Model model, HttpSession session) {
+    public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -78,7 +76,7 @@ public class RoomController {
 
     //editing the destination of a room
     @PostMapping("/rooms/{id}/destination")
-    public String postDestination(@PathVariable("id") int id, @RequestParam String destination,
+    public String postDestination(@PathVariable("id") Long id, @RequestParam String destination,
                                   HttpSession session, RedirectAttributes feedback) {
         Room room = requireOwner(id, (UserView) session.getAttribute("user"));
         if (destination.isBlank()) {
@@ -107,7 +105,7 @@ public class RoomController {
     }
     //leaving a room
     @PostMapping("/rooms/{id}/leave")
-    public String leaveRoom(@PathVariable("id") int roomId, HttpSession session) {
+    public String leaveRoom(@PathVariable("id") Long roomId, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(roomId);
         if (!isMember(room, user) || user.id().equals(room.getOwnerId())) {
@@ -119,7 +117,7 @@ public class RoomController {
     }
     //deleting a room
     @PostMapping("/rooms/{id}/delete")
-    public String deleteRoom(@PathVariable("id") int id, HttpSession session) {
+    public String deleteRoom(@PathVariable("id") Long id, HttpSession session) {
         Room room = requireOwner(id, (UserView) session.getAttribute("user"));
         roomRepo.deleteById(room.getId());
         return "redirect:/dashboard";
@@ -129,12 +127,12 @@ public class RoomController {
         return user.id().equals(room.getOwnerId()) || room.getMembers().contains(user.email());
     }
 
-    private Room requireRoom(int id) {
+    private Room requireRoom(Long  id) {
         return roomRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found."));
     }
 
-    private Room requireOwner(int id, UserView user) {
+    private Room requireOwner(Long id, UserView user) {
         Room room = requireRoom(id);
         if (!user.id().equals(room.getOwnerId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return room;
