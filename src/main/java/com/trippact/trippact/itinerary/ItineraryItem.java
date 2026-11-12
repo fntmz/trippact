@@ -1,12 +1,15 @@
 package com.trippact.trippact.itinerary;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
 @Entity
 @Table(name = "itinerary_items")
 public class ItineraryItem {
@@ -19,7 +22,9 @@ public class ItineraryItem {
     private String description;
     private LocalDateTime scheduledAt;
     private boolean isApproved;
-    private Long cost;
+    
+    @Column(precision = 10, scale = 2)
+    private BigDecimal cost;
 
     // Constructors, getters, and setters
 
@@ -35,7 +40,7 @@ public class ItineraryItem {
         this.cost = null;
     }
 
-    public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime scheduledAt, boolean isApproved, Long cost) {
+    public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime scheduledAt, boolean isApproved, BigDecimal cost) {
         this.roomId = roomId;
         this.proposerId = proposerId;
         this.title = title;
@@ -77,11 +82,11 @@ public class ItineraryItem {
     public void setScheduledAt(LocalDateTime scheduledAt) {
         this.scheduledAt = scheduledAt;
     }
-    public Long getCost() {
+    public BigDecimal getCost() {
         return cost;
     }
 
-    public void setCost(Long cost) {
+    public void setCost(BigDecimal cost) {
         this.cost = cost;
     }
 
