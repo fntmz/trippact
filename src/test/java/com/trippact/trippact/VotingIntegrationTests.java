@@ -57,7 +57,6 @@ class VotingIntegrationTests extends DatabaseTestSupport {
     private ItineraryItem aquarium;
     private ItineraryItem hike;
 
-    // All test classes share one in-memory database, so start clean and leave nothing behind.
     @BeforeEach
     void createTrip() {
         clearData();
@@ -154,7 +153,6 @@ class VotingIntegrationTests extends DatabaseTestSupport {
         mvc.perform(formPost(activityUrl(room.getId(), museum.getId(), "vote"), login(member)))
                 .andExpect(status().isNotFound());
 
-        // An outsider cannot reach another room's activity through a room they do belong to.
         var outsidersRoom = addRoom(outsider);
         var outsiderSession = login(outsider);
         mvc.perform(formPost(activityUrl(outsidersRoom.getId(), aquarium.getId(), "vote"), outsiderSession))
@@ -199,7 +197,6 @@ class VotingIntegrationTests extends DatabaseTestSupport {
         votes.save(new Vote(hike.getId(), member.getId()));
         votes.save(new Vote(museum.getId(), member.getId()));
 
-        // Both a normal delete and a bulk delete must remove the activity's votes.
         activities.deleteById(aquarium.getId());
         activities.deleteAllByIdInBatch(List.of(museum.getId()));
 
@@ -270,7 +267,6 @@ class VotingIntegrationTests extends DatabaseTestSupport {
         var session = anonymousSession();
         mvc.perform(formPost("/login", session).param("email", account.getEmail()).param("password", PASSWORD))
                 .andExpect(redirectedUrl("/dashboard"));
-        // Logging in clears the CSRF token; the next page view issues a fresh one.
         mvc.perform(get("/dashboard").session(session)).andExpect(status().isOk());
         return session;
     }

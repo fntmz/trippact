@@ -11,7 +11,6 @@ import com.trippact.trippact.voting.VotingService;
 
 import jakarta.servlet.http.HttpSession;
 
-// Login and the _csrf token are already checked for every POST by SecurityConfig.
 @Controller
 public class VotingController {
     private final VotingService voting;
