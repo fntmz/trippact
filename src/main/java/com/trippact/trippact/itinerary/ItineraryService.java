@@ -1,4 +1,6 @@
 package com.trippact.trippact.itinerary;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -53,5 +55,28 @@ public class ItineraryService {
         requireOwner(requireRoom(roomId), user);
         ItineraryItem item = findInRoom(itineraryId, roomId);
         itinerary.delete(item);
+    }
+    @Transactional
+    public ItineraryItem add(Long roomId, UserView user, String title, String description,LocalDateTime scheduledAt, BigDecimal cost) {
+    requireMember(requireRoom(roomId), user);
+
+    if (title == null || title.isBlank()) {
+        throw new IllegalArgumentException("Enter an activity title.");
+    }
+    if (title.strip().length() > 100) {
+        throw new IllegalArgumentException("Title must be 100 characters or fewer.");
+    }
+    if (description != null && description.length() > 2000) {
+        throw new IllegalArgumentException("Description must be 2000 characters or fewer.");
+    }
+    if (scheduledAt == null) {
+        throw new IllegalArgumentException("Pick a date and time.");
+    }
+    if (!scheduledAt.isAfter(LocalDateTime.now())) {
+        throw new IllegalArgumentException("Pick a date and time in the future.");
+    }
+
+    String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
+    return itinerary.save(new ItineraryItem(roomId, user.id(), title.strip(), cleanDescription, scheduledAt, false, cost));
     }
 }
