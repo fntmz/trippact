@@ -1,6 +1,9 @@
 package com.trippact.trippact.models;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "packing_items")
@@ -10,8 +13,14 @@ public class PackingItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Item name cannot be blank")
+    @Size(max = 100, message = "Item name must be 100 characters or less")
+    @Column(nullable = false, length = 100)
     private String name;
+
+    @Min(value = 1, message = "Quantity must be at least 1")
     private int quantity;
+
     private boolean packed;
     private Long roomId;
     private Long addedByUserId;
