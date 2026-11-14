@@ -27,7 +27,7 @@ public class ItineraryService {
         return room.findById(roomId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     private void requireMember(Room room, UserView user) {
-        if (!room.getMembers().contains(user.email()) || room.getOwnerId()!=user.id()) {
+        if (!room.getMembers().contains(user.email()) && room.getOwnerId()!=user.id()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
     }

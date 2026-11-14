@@ -15,12 +15,23 @@ import jakarta.persistence.Table;
 public class ItineraryItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     private Long id;
+
     private long roomId;
+
     private long proposerId;
+
+    @Column(nullable = false, length = 100)
     private String title;
+
+    @Column(name = "description", length = 2000)
     private String description;
+
+    @Column(name = "scheduled_at")
     private LocalDateTime scheduledAt;
+
+    @Column(name="approved")
     private boolean isApproved;
     
     @Column(precision = 10, scale = 2)

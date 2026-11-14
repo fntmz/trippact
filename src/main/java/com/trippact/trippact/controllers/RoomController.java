@@ -17,21 +17,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.UserRepository;
-import com.trippact.trippact.itinerary.ItineraryService;
+import com.trippact.trippact.itinerary.ItineraryRepository;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
+import com.trippact.trippact.voting.VotingService;
 
 import jakarta.servlet.http.HttpSession;
 @Controller
 public class RoomController {
     private final RoomRepository roomRepo;
     private final UserRepository users;
-    private final ItineraryService itineraryService;
+    private final ItineraryRepository itineraryRepo;
+    private final VotingService votingService;
 
-    public RoomController(RoomRepository roomRepo, UserRepository users) {
+    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService) {
         this.roomRepo = roomRepo;
         this.users = users;
-        this.itineraryService = itineraryService;
+        this.itineraryRepo = itineraryRepo;
+        this.votingService = votingService;
 
     }
 
@@ -75,6 +78,8 @@ public class RoomController {
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
         model.addAttribute("room", room);
         model.addAttribute("members", users.findByEmailIn(room.getMembers()));
+        model.addAttribute("votes", votingService.summaryFor(id, user));
+        model.addAttribute("itinerary", itineraryRepo.findByRoomIdOrderByScheduledAtAsc(id));
         return "room";
     }
 
