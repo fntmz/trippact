@@ -25,11 +25,11 @@ public class ItineraryService {
         return room.findById(roomId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     private void requireMember(Room room, UserView user) {
-        if (!room.getMembers().contains(user.email())) {
+        if (!room.getMembers().contains(user.email()) || room.getOwnerId()!=user.id()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
     }
-    private void requireOrganizer(Room room, UserView user) {
+    private void requireOwner(Room room, UserView user) {
         if (room.getOwnerId()!=user.id()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -45,12 +45,12 @@ public class ItineraryService {
 
     @Transactional
     public void approve(Long roomId, Long itineraryId, UserView user) {
-        requireOrganizer(requireRoom(roomId), user);
+        requireOwner(requireRoom(roomId), user);
         findInRoom(itineraryId, roomId).setApproved(true);
     }
     @Transactional
     public void delete(Long roomId, Long itineraryId, UserView user) {
-        requireOrganizer(requireRoom(roomId), user);
+        requireOwner(requireRoom(roomId), user);
         ItineraryItem item = findInRoom(itineraryId, roomId);
         itinerary.delete(item);
     }

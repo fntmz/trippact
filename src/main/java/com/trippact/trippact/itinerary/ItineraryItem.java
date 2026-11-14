@@ -30,6 +30,7 @@ public class ItineraryItem {
 
     public ItineraryItem() {
     }
+    // no cost constructor
     public ItineraryItem(long roomId, long proposerId,String title, String description, LocalDateTime scheduledAt, boolean isApproved) {
         this.roomId = roomId;
         this.proposerId = proposerId;
@@ -40,6 +41,7 @@ public class ItineraryItem {
         this.cost = null;
     }
 
+    // with cost constructor
     public ItineraryItem(long roomId, long proposerId, String title, String description, LocalDateTime scheduledAt, boolean isApproved, BigDecimal cost) {
         this.roomId = roomId;
         this.proposerId = proposerId;
@@ -52,9 +54,6 @@ public class ItineraryItem {
     }
 
 
-    public void approve() {
-        this.isApproved = true;
-    }
     public Long getId() {
         return id;
     }
