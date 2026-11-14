@@ -152,6 +152,97 @@ a {
     padding-right: 16px;
 }
 
+.planning-preview {
+    padding: 40px 24px;
+}
+
+.planning-preview > .planning-content {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.planning-heading h2 {
+    font-size: clamp(24px, 3vw, 30px);
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    margin-bottom: 0;
+}
+
+.planning-card {
+    min-width: 0;
+}
+
+.planning-card .h5 {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.planning-card .form-control {
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+}
+
+.planning-card textarea {
+    resize: vertical;
+}
+
+.planning-item {
+    padding: 20px;
+    border: 1px solid #e8e6eb;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.planning-status {
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #f0eef2;
+    color: #414141;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.planning-item-actions {
+    border-top: 1px solid #e8e6eb;
+    padding-top: 16px;
+}
+
+.planning-item-actions .btn {
+    min-height: 40px;
+    padding: 8px 12px;
+}
+
+.packing-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin-top: 16px;
+}
+
+.packing-details dt {
+    color: #6f6e72;
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.packing-details dd {
+    margin: 4px 0 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+@media (max-width: 575.98px) {
+    .planning-preview {
+        padding: 24px 16px;
+    }
+
+    .planning-item {
+        padding: 16px;
+    }
+}
+
 .organizer-badge {
     background: #e8e6eb;
     color: #2a4bc4;
