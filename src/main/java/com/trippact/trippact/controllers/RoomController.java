@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.itinerary.ItineraryService;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 
@@ -25,10 +26,13 @@ import jakarta.servlet.http.HttpSession;
 public class RoomController {
     private final RoomRepository roomRepo;
     private final UserRepository users;
+    private final ItineraryService itineraryService;
 
     public RoomController(RoomRepository roomRepo, UserRepository users) {
         this.roomRepo = roomRepo;
         this.users = users;
+        this.itineraryService = itineraryService;
+
     }
 
     @GetMapping("/dashboard")
@@ -68,7 +72,7 @@ public class RoomController {
     public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
-        if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
         model.addAttribute("room", room);
         model.addAttribute("members", users.findByEmailIn(room.getMembers()));
         return "room";
