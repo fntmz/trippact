@@ -135,6 +135,23 @@ a {
     border-right: 1px solid #6f6e72;
 }
 
+.room-tools .room-tool-button.is-selected {
+    background: #e8e6eb;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.room-planning-panel {
+    scroll-margin-top: 100px;
+}
+
+.planning-empty {
+    border: 1px dashed #dcd9e2;
+    border-radius: 8px;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
 .organizer-badge {
     background: #e8e6eb;
     color: #2a4bc4;
