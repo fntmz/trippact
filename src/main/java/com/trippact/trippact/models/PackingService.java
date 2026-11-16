@@ -71,10 +71,12 @@ public class PackingService {
     }
 
     // Any room member can claim an unclaimed item.
+    // Lock the item to prevent two users from claiming it simultaneously.
     @Transactional
     public void claimItem(Long roomId, Long itemId, UserView user) {
         requireMember(roomId, user);
-        PackingItem item = requireItem(roomId, itemId);
+
+        PackingItem item = requireItemForUpdate(roomId, itemId);
 
         if (item.getClaimedByUserId() != null) {
             throw new ResponseStatusException(
@@ -89,7 +91,8 @@ public class PackingService {
     @Transactional
     public void unclaimItem(Long roomId, Long itemId, UserView user) {
         requireMember(roomId, user);
-        PackingItem item = requireItem(roomId, itemId);
+
+        PackingItem item = requireItemForUpdate(roomId, itemId);
 
         if (!user.id().equals(item.getClaimedByUserId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -105,10 +108,10 @@ public class PackingService {
     public void setPacked(Long roomId, Long itemId,
                           UserView user, boolean packed) {
         requireMember(roomId, user);
-        PackingItem item = requireItem(roomId, itemId);
 
-        if (item.getClaimedByUserId() == null ||
-            !item.getClaimedByUserId().equals(user.id())) {
+        PackingItem item = requireItemForUpdate(roomId, itemId);
+
+        if (!user.id().equals(item.getClaimedByUserId())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Only the claimant can change packed status.");
@@ -141,6 +144,20 @@ public class PackingService {
     // Verify that the packing item belongs to the requested room.
     private PackingItem requireItem(Long roomId, Long itemId) {
         PackingItem item = packingRepo.findById(itemId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Packing item not found."));
+
+        if (!roomId.equals(item.getRoomId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        return item;
+    }
+
+    // Lock and verify an item before modifying its claim or packed status.
+    // Must be called from a transactional service method.
+    private PackingItem requireItemForUpdate(Long roomId, Long itemId) {
+        PackingItem item = packingRepo.findByIdForUpdate(itemId)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "Packing item not found."));
 
