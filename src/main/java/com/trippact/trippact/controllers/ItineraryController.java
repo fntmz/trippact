@@ -2,6 +2,7 @@ package com.trippact.trippact.controllers;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -36,15 +37,18 @@ public class ItineraryController {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
-        String title = data.get("title");
-        String description = data.get("description");
-        LocalDateTime scheduledAt = data.get("scheduledAt").isBlank() ? null
-                : LocalDateTime.parse(data.get("scheduledAt").strip());
-        BigDecimal cost = data.get("cost").isBlank() ? null
-                : new BigDecimal(data.get("cost").strip());
-        itineraryServ.add(roomId, user, title, description, scheduledAt, cost);
+        try {
+            String title = data.get("title");
+            String description = data.get("description");
+            LocalDateTime scheduledAt = ParseDateTime(data.get("scheduledAt"));
+            BigDecimal cost = ParseCost(data.get("cost"));
+            itineraryServ.add(roomId, user, title, description, scheduledAt, cost);
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        
 
-        return "redirect:/rooms/" + roomId;
+        return "redirect:/rooms/" + roomId + "#itinerary-panel";
     }
     @PostMapping("/{itemId}/delete")
     public String deleteItinerary(@PathVariable Long itemId, @PathVariable Long roomId, HttpSession session, RedirectAttributes redirectAttributes) {
@@ -53,7 +57,8 @@ public class ItineraryController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         itineraryServ.delete(roomId, itemId, user);       
-        return "redirect:/rooms/" + roomId;
+        redirectAttributes.addFlashAttribute("success", "Itinerary item deleted successfully.");
+        return "redirect:/rooms/" + roomId + "#itinerary-panel";
     }
 
     @PostMapping("/{itemId}/approve")
@@ -63,7 +68,30 @@ public class ItineraryController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         itineraryServ.approve(roomId, itemId, user);       
-        return "redirect:/rooms/" + roomId;
+        redirectAttributes.addFlashAttribute("success", "Itinerary item approved successfully.");
+        return "redirect:/rooms/" + roomId + "#itinerary-panel";
+    }
+
+    LocalDateTime ParseDateTime(String dateTimeStr) {
+       if (dateTimeStr == null || dateTimeStr.isBlank()) {
+            throw new IllegalArgumentException("Enter a scheduled date and time.");
+        }
+        try {
+            return LocalDateTime.parse(dateTimeStr);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date and time format. Use YYYY-MM-DDTHH:MM.");
+        }
+    }
+
+    BigDecimal ParseCost(String costStr) {
+        if (costStr == null || costStr.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(costStr);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid cost format, enter something like 67.21 .");
+        }
     }
     
 
