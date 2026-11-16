@@ -32,6 +32,8 @@
     </div>
     <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
     <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+    <div th:if="${packingError}" class="alert alert-danger" role="alert" th:text="${packingError}"></div>
+    <div th:if="${packingSuccess}" class="alert alert-success" role="status" th:text="${packingSuccess}"></div>
     <div class="room-planning mb-4">
         <section id="itinerary-panel" class="room-planning-panel" aria-labelledby="itinerary-heading">
             <div th:replace="~{fragments/itinerary :: itinerary}"></div>
