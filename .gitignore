@@ -10,6 +10,8 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+handoffs/
+
 ### STS ###
 .apt_generated
 .classpath

@@ -13,15 +13,20 @@ public class PackingItem {
     private String name;
     private int quantity;
     private boolean packed;
-    private Integer roomId;
+    private Long roomId;
+    private Long addedByUserId;
+    private Long claimedByUserId;
 
     public PackingItem() {
     }
 
-    public PackingItem(String name, int quantity, Integer roomId) {
+    public PackingItem(String name, int quantity, Long roomId,
+                       Long addedByUserId) {
         this.name = name;
         this.quantity = quantity;
         this.roomId = roomId;
+        this.addedByUserId = addedByUserId;
+        this.claimedByUserId = null;
         this.packed = false;
     }
 
@@ -57,11 +62,27 @@ public class PackingItem {
         this.packed = packed;
     }
 
-    public Integer getRoomId() {
+    public Long getRoomId() {
         return roomId;
     }
 
-    public void setRoomId(Integer roomId) {
+    public void setRoomId(Long roomId) {
         this.roomId = roomId;
+    }
+
+    public Long getAddedByUserId() {
+        return addedByUserId;
+    }
+
+    public void setAddedByUserId(Long addedByUserId) {
+        this.addedByUserId = addedByUserId;
+    }
+
+    public Long getClaimedByUserId() {
+        return claimedByUserId;
+    }
+
+    public void setClaimedByUserId(Long claimedByUserId) {
+        this.claimedByUserId = claimedByUserId;
     }
 }
