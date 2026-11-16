@@ -1,4 +1,4 @@
-<!Doctype html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -7,53 +7,74 @@
     <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
     <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
-<body>
-<div th:fragment="itinerary">
-    <div class="mb-4">
+<body class="planning-preview">
+<div class="planning-content" th:fragment="itinerary">
+    <div class="planning-heading mb-4">
         <h2 id="itinerary-heading" class="h4">Itinerary &amp; Voting</h2>
     </div>
     <div class="row g-4">
         <div class="col-lg-5">
-            <div class="card p-4">
+            <div class="card planning-card p-4">
                 <fieldset>
                     <legend class="h5 mb-3">Suggest an activity</legend>
                     <label class="form-label" for="activity-title">Activity</label>
                     <input class="form-control mb-3" id="activity-title" name="title" type="text" placeholder="e.g. Visit the aquarium" required>
                     <label class="form-label" for="activity-description">Description</label>
                     <textarea class="form-control mb-3" id="activity-description" name="description" rows="3" placeholder="Add details for your group"></textarea>
-                    <label class="form-label" for="activity-date">Date</label>
-                    <input class="form-control mb-3" id="activity-date" name="date" type="date">
-                    <label class="form-label" for="activity-time">Time</label>
-                    <input class="form-control mb-3" id="activity-time" name="time" type="time">
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="activity-date">Date</label>
+                            <input class="form-control" id="activity-date" name="date" type="date">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="activity-time">Time</label>
+                            <input class="form-control" id="activity-time" name="time" type="time">
+                        </div>
+                    </div>
                     <button class="btn btn-gray w-100" type="button" disabled>Add activity</button>
                 </fieldset>
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card p-4 mb-3">
+            <div class="card planning-card p-4 mb-4">
                 <h3 class="h5">Activity proposals</h3>
-                <article class="border rounded p-3 mt-3">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <h4 class="h6 mb-1">Visit the aquarium</h4>
-                        <span class="badge organizer-badge">Proposed</span>
+                <article class="planning-item mt-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <h4 class="h6 fw-semibold mb-1 text-break">Visit the aquarium</h4>
+                        <span class="planning-status">Proposed</span>
                     </div>
-                    <p class="text-muted small mb-2">November 21, 2026 at 10:00 AM</p>
+                    <p class="text-muted small mb-3"><time datetime="2026-11-21T10:00">November 21, 2026 &middot; 10:00 AM</time></p>
                     <p class="mb-2">Explore the aquarium before lunch</p>
                     <p class="text-muted small mb-3">Suggested by Alex</p>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="small me-2">3 votes</span>
-                        <button class="btn btn-gray btn-sm" type="button">Upvote</button>
-                        <button class="btn btn-gray btn-sm" type="button">Downvote</button>
-                        <!-- Organizer controls -->
+                    <div class="planning-item-actions d-flex flex-wrap align-items-center gap-2">
+                        <span class="small fw-semibold me-auto">3 votes</span>
+                        <button class="btn btn-gray btn-sm" type="button">Vote</button>
+                        <button class="btn btn-gray btn-sm" type="button">Approve</button>
+                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
+                    </div>
+                </article>
+                <!-- Sample showing after the current user has voted -->
+                <article class="planning-item mt-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <h4 class="h6 fw-semibold mb-1 text-break">Walk along the seawall</h4>
+                        <span class="planning-status">Proposed</span>
+                    </div>
+                    <p class="text-muted small mb-3"><time datetime="2026-11-21T14:00">November 21, 2026 &middot; 2:00 PM</time></p>
+                    <p class="mb-2">An afternoon walk around Stanley Park.</p>
+                    <p class="text-muted small mb-3">Suggested by Sam</p>
+                    <div class="planning-item-actions d-flex flex-wrap align-items-center gap-2">
+                        <span class="small fw-semibold me-auto">4 votes &middot; You voted</span>
+                        <button class="btn btn-gray btn-sm" type="button">Unvote</button>
                         <button class="btn btn-gray btn-sm" type="button">Approve</button>
                         <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
                     </div>
                 </article>
             </div>
-            <div class="card p-4">
+            <div class="card planning-card p-4">
                 <h3 class="h5">Approved itinerary</h3>
-            <!-- Add organizer-only approve/delete forms to proposals when connected -->
-                <p class="text-muted mb-0">Activities approved by your organizer will appear here</p>
+                <div class="planning-empty text-center py-4 mt-3">
+                    <p class="text-muted mb-0">Activities approved by your organizer will appear here.</p>
+                </div>
             </div>
         </div>
     </div>
