@@ -45,7 +45,7 @@ public class SecurityConfig implements WebMvcConfigurer, HandlerInterceptor {
             response.sendRedirect(request.getContextPath() + "/login");
             return false;
         }
-        if (ADMIN_PATH.matches(path) && (user == null || user.role() != AccountRole.ADMIN)) {
+        if (ADMIN_PATH.matches(path) && user.role() != AccountRole.ADMIN) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return false;
         }
