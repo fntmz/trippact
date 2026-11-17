@@ -92,12 +92,6 @@ class RoomControllerTests {
         return room;
     }
 
-    private Room existingRoom() {
-        Room room = room(ROOM_ID, OWNER_ID, "abc123", OWNER_EMAIL, GUEST_EMAIL);
-        when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.of(room));
-        return room;
-    }
-
     private void noRoom() {
         when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.empty());
     }
