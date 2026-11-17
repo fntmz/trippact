@@ -137,16 +137,21 @@ public class ItineraryControllerTests {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(PANEL));
 
-            ArgumentCaptor<ItineraryItem> captor = ArgumentCaptor.forClass(ItineraryItem.class);
-            verify(itineraryRepo).save(captor.capture());
-            ItineraryItem savedItem = captor.getValue();
-            assertThat(savedItem.getRoomId()).isEqualTo(ROOM_ID);   
-            assertThat(savedItem.getProposerId()).isEqualTo(GUEST_ID);
-            assertThat(savedItem.getTitle()).isEqualTo("Disneyland");
-            assertThat(savedItem.getDescription()).isEqualTo("5 grown ahh dudes going to disneyland");
-            assertThat(savedItem.getScheduledAt()).isEqualTo(scheduledAt);
-            assertThat(savedItem.getCost()).isEqualTo(new BigDecimal("100.00"));
-            assertThat(savedItem.isApproved()).isFalse();
+           verify(itineraryServ, times(1)).add(ROOM_ID, guest, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, new BigDecimal("100.00"));
+        }
+        @Test
+        void guestAddsNoCost() throws Exception {
+            existingRoom();
+            LocalDateTime scheduledAt = LocalDateTime.now();
+            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
+                    .sessionAttr("user", guest)
+                    .param("title", "Disneyland")
+                    .param("description", "5 grown ahh dudes going to disneyland")
+                    .param("scheduledAt", scheduledAt.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(PANEL));
+
+           verify(itineraryServ, times(1)).add(ROOM_ID, guest, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, null);
         }
         @Test
         void strangerAdds() throws Exception {
