@@ -30,10 +30,10 @@
         <div class="col-lg-7">
             <div class="card planning-card p-4">
                 <h3 class="h5">Items to bring</h3>
-                <div class="planning-empty text-center py-4 mt-3" th:if="${#lists.isEmpty(packingItems)}">
+                <div class="planning-empty text-center py-4 mt-3" th:if="${#lists.isEmpty(packingList)}">
                     <p class="text-muted mb-0">No packing items yet. Add something your group needs to bring.</p>
                 </div>
-                <article class="planning-item mt-3" th:each="item : ${packingItems}">
+                <article class="planning-item mt-3" th:each="item : ${packingList}">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <h4 class="h6 fw-semibold mb-1 text-break" th:text="${item.name}">Item name</h4>
                         <span class="planning-status" th:text="${item.packed ? 'Packed' : 'Not packed'}">Not packed</span>
