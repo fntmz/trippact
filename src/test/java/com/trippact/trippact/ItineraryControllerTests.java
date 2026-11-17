@@ -41,11 +41,11 @@ import com.trippact.trippact.models.RoomRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class ItineraryControllerTests {
-    private static final long OWNER_ID = 1L;
-    private static final long GUEST_ID = 2L;
-    private static final long STRANGER_ID = 3L;
-    private static final long ROOM_ID = 42L;
-    private static final long ITINERARY_ITEM_ID = 6L;
+    private static final Long OWNER_ID = 1L;
+    private static final Long GUEST_ID = 2L;
+    private static final Long STRANGER_ID = 3L;
+    private static final Long ROOM_ID = 42L;
+    private static final Long ITINERARY_ITEM_ID = 6L;
 
     private static final String OWNER_EMAIL = "owner@example.com";
     private static final String GUEST_EMAIL = "guest@example.com";
@@ -101,15 +101,28 @@ public class ItineraryControllerTests {
         @Test
         void ownerAdds() throws Exception {
             existingRoom();
+            LocalDateTime scheduledAt = LocalDateTime.now();
             mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
                     .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
+                    .param("title", "disneyland")
+                    .param("description", "5 grown ahh dudes going to disneyland")
+                    .param("scheduledAt", scheduledAt.toString())
                     .param("cost", "100.00"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+            verify(itineraryServ, times(1)).add(ROOM_ID, owner, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, new BigDecimal("100.00"));
+        }
+        void ownerAddsNoCost() throws Exception {
+            existingRoom();
+            LocalDateTime scheduledAt = LocalDateTime.now();
+            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
+                    .sessionAttr("user", owner)
+                    .param("title", "disneyland")
+                    .param("description", "5 grown ahh dudes going to disneyland")
+                    .param("scheduledAt", scheduledAt.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(PANEL));
+            verify(itineraryServ, times(1)).add(ROOM_ID, owner, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, null);
         }
         @Test
         void guestAdds() throws Exception {
