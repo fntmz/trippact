@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -8,73 +8,90 @@
     <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
 <body class="planning-preview">
-<div class="planning-content" th:fragment="itinerary">
+<div class="planning-content" th:fragment="itinerary"
+     th:with="proposals=${itinerary == null ? {} : itinerary.?[!approved]}, approvedItems=${itinerary == null ? {} : itinerary.?[approved]}">
     <div class="planning-heading mb-4">
         <h2 id="itinerary-heading" class="h4">Itinerary &amp; Voting</h2>
     </div>
     <div class="row g-4">
         <div class="col-lg-5">
-            <div class="card planning-card p-4">
+            <form class="card planning-card p-4" method="post"
+                  th:action="@{/rooms/{roomId}/itinerary/add(roomId=${room.id})}">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <fieldset>
                     <legend class="h5 mb-3">Suggest an activity</legend>
                     <label class="form-label" for="activity-title">Activity</label>
-                    <input class="form-control mb-3" id="activity-title" name="title" type="text" placeholder="e.g. Visit the aquarium" required>
+                    <input class="form-control mb-3" id="activity-title" name="title" type="text" maxlength="100" placeholder="e.g. Visit the aquarium" required>
                     <label class="form-label" for="activity-description">Description</label>
-                    <textarea class="form-control mb-3" id="activity-description" name="description" rows="3" placeholder="Add details for your group"></textarea>
-                    <div class="row g-3 mb-4">
-                        <div class="col-sm-6">
-                            <label class="form-label" for="activity-date">Date</label>
-                            <input class="form-control" id="activity-date" name="date" type="date">
-                        </div>
-                        <div class="col-sm-6">
-                            <label class="form-label" for="activity-time">Time</label>
-                            <input class="form-control" id="activity-time" name="time" type="time">
-                        </div>
-                    </div>
-                    <button class="btn btn-gray w-100" type="button" disabled>Add activity</button>
+                    <textarea class="form-control mb-3" id="activity-description" name="description" rows="3" maxlength="2000" placeholder="Add details for your group"></textarea>
+                    <label class="form-label" for="activity-scheduled-at">Date and time</label>
+                    <input class="form-control mb-3" id="activity-scheduled-at" name="scheduledAt" type="datetime-local" required>
+                    <label class="form-label" for="activity-cost">Estimated cost (optional)</label>
+                    <input class="form-control mb-4" id="activity-cost" name="cost" type="number" min="0" max="99999999.99" step="0.01" placeholder="e.g. 25.00">
+                    <button class="btn btn-gray w-100" type="submit">Add activity</button>
                 </fieldset>
-            </div>
+            </form>
         </div>
         <div class="col-lg-7">
             <div class="card planning-card p-4 mb-4">
                 <h3 class="h5">Activity proposals</h3>
-                <article class="planning-item mt-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                        <h4 class="h6 fw-semibold mb-1 text-break">Visit the aquarium</h4>
-                        <span class="planning-status">Proposed</span>
-                    </div>
-                    <p class="text-muted small mb-3"><time datetime="2026-11-21T10:00">November 21, 2026 &middot; 10:00 AM</time></p>
-                    <p class="mb-2">Explore the aquarium before lunch</p>
-                    <p class="text-muted small mb-3">Suggested by Alex</p>
-                    <div class="planning-item-actions d-flex flex-wrap align-items-center gap-2">
-                        <span class="small fw-semibold me-auto">3 votes</span>
-                        <button class="btn btn-gray btn-sm" type="button">Vote</button>
-                        <button class="btn btn-gray btn-sm" type="button">Approve</button>
-                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
-                    </div>
-                </article>
-                <!-- Sample showing after the current user has voted -->
-                <article class="planning-item mt-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                        <h4 class="h6 fw-semibold mb-1 text-break">Walk along the seawall</h4>
-                        <span class="planning-status">Proposed</span>
-                    </div>
-                    <p class="text-muted small mb-3"><time datetime="2026-11-21T14:00">November 21, 2026 &middot; 2:00 PM</time></p>
-                    <p class="mb-2">An afternoon walk around Stanley Park.</p>
-                    <p class="text-muted small mb-3">Suggested by Sam</p>
-                    <div class="planning-item-actions d-flex flex-wrap align-items-center gap-2">
-                        <span class="small fw-semibold me-auto">4 votes &middot; You voted</span>
-                        <button class="btn btn-gray btn-sm" type="button">Unvote</button>
-                        <button class="btn btn-gray btn-sm" type="button">Approve</button>
-                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
-                    </div>
-                </article>
+                <div class="planning-empty text-center py-4 mt-3" th:if="${#lists.isEmpty(proposals)}">
+                    <p class="text-muted mb-0">No proposals yet. Suggest an activity for your group.</p>
+                </div>
+                <th:block th:each="item : ${proposals}">
+                    <article class="planning-item mt-3" th:fragment="activity(item)">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <h4 class="h6 fw-semibold mb-1 text-break" th:text="${item.title}">Activity title</h4>
+                            <span class="planning-status" th:text="${item.approved ? 'Approved' : 'Proposed'}">Proposed</span>
+                        </div>
+                        <p class="text-muted small mb-3" th:if="${item.scheduledAt != null}">
+                            <time th:datetime="${item.scheduledAt}" th:text="${#temporals.format(item.scheduledAt, 'MMMM d, yyyy · h:mm a')}">Date and time</time>
+                        </p>
+                        <p class="mb-2 text-break" th:if="${!#strings.isEmpty(item.description)}" th:text="${item.description}">Activity details</p>
+                        <p class="text-muted small mb-3" th:if="${item.cost != null}">
+                            Estimated cost: <span th:text="${#numbers.formatDecimal(item.cost, 1, 2)}">25.00</span>
+                        </p>
+                        <th:block th:each="member : ${members}">
+                            <p class="text-muted small mb-3" th:if="${member.id == item.proposerId}"
+                               th:text="|Suggested by ${member.displayName}|">Suggested by member</p>
+                        </th:block>
+                        <div class="planning-item-actions d-flex flex-wrap align-items-center gap-2">
+                            <span class="small fw-semibold me-auto">
+                                <span th:text="|${votes.count(item.id)} votes|">0 votes</span>
+                                <span th:if="${votes.hasVoted(item.id)}">&middot; You voted</span>
+                            </span>
+                            <form method="post" th:unless="${votes.hasVoted(item.id)}"
+                                  th:action="@{/rooms/{roomId}/itinerary/{itemId}/vote(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Vote</button>
+                            </form>
+                            <form method="post" th:if="${votes.hasVoted(item.id)}"
+                                  th:action="@{/rooms/{roomId}/itinerary/{itemId}/unvote(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Unvote</button>
+                            </form>
+                            <form method="post" th:if="${room.ownerId == session.user.id and !item.approved}"
+                                  th:action="@{/rooms/{roomId}/itinerary/{itemId}/approve(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Approve</button>
+                            </form>
+                            <form method="post" th:if="${room.ownerId == session.user.id}"
+                                  th:action="@{/rooms/{roomId}/itinerary/{itemId}/delete(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </article>
+                </th:block>
             </div>
             <div class="card planning-card p-4">
                 <h3 class="h5">Approved itinerary</h3>
-                <div class="planning-empty text-center py-4 mt-3">
+                <div class="planning-empty text-center py-4 mt-3" th:if="${#lists.isEmpty(approvedItems)}">
                     <p class="text-muted mb-0">Activities approved by your organizer will appear here.</p>
                 </div>
+                <th:block th:each="item : ${approvedItems}">
+                    <article th:replace="~{fragments/itinerary :: activity(${item})}"></article>
+                </th:block>
             </div>
         </div>
     </div>
