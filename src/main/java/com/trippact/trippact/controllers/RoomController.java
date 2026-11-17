@@ -21,6 +21,8 @@ import com.trippact.trippact.itinerary.ItineraryRepository;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
+import com.trippact.trippact.models.PackingService;
+
 
 import jakarta.servlet.http.HttpSession;
 @Controller
@@ -29,12 +31,15 @@ public class RoomController {
     private final UserRepository users;
     private final ItineraryRepository itineraryRepo;
     private final VotingService votingService;
+    private final PackingService packingService;
 
-    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService) {
+
+    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService, PackingService packingService) {
         this.roomRepo = roomRepo;
         this.users = users;
         this.itineraryRepo = itineraryRepo;
         this.votingService = votingService;
+        this.packingService = packingService;
 
     }
 
@@ -80,6 +85,7 @@ public class RoomController {
         model.addAttribute("members", users.findByEmailIn(room.getMembers()));
         model.addAttribute("votes", votingService.summaryFor(id, user));
         model.addAttribute("itinerary", itineraryRepo.findByRoomIdOrderByScheduledAtAsc(id));
+        model.addAttribute("packingList", packingService.getItems(id, user));
         return "room";
     }
 
