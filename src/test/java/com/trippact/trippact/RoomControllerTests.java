@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,19 +29,23 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
+import com.trippact.trippact.controllers.RoomController;
 import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.AppUser;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.itinerary.ItineraryItem;
+import com.trippact.trippact.itinerary.ItineraryRepository;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
-import com.trippact.trippact.controllers.RoomController;
+import com.trippact.trippact.voting.VotingService;
 
 @ExtendWith(MockitoExtension.class)
-class RoomControllerTest {
+class RoomControllerTests {
 
     private static final long OWNER_ID = 1L;
     private static final long GUEST_ID = 2L;
@@ -54,6 +60,10 @@ class RoomControllerTest {
     private RoomRepository roomRepo;
     @Mock
     private UserRepository users;
+    @Mock
+    private ItineraryRepository itineraryRepo;
+    @Mock
+    private VotingService votingService;
 
     private MockMvc mvc;
 
@@ -63,12 +73,11 @@ class RoomControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new RoomController(roomRepo, users))
+        mvc = MockMvcBuilders
+                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService))
                 .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/views/", ".jsp"))
                 .build();
     }
-
-    // helpers
 
     private static UserView user(long id, String email) {
         return new UserView(id, "Display " + id, email, AccountRole.USER);
@@ -94,7 +103,8 @@ class RoomControllerTest {
     class Dashboard {
 
         @Test
-        void listsOnlyRoomsTheUserOwnsOrBelongsTo() throws Exception {
+        void getRooms() throws Exception {
+            // should return rooms the user is in
             Room ownedByGuest = room(10, GUEST_ID, "aaaaaa");
             Room guestIsMember = room(11, OWNER_ID, "bbbbbb", GUEST_EMAIL);
             Room unrelated = room(12, OWNER_ID, "cccccc", STRANGER_EMAIL);
@@ -108,7 +118,8 @@ class RoomControllerTest {
         }
 
         @Test
-        void returnsEmptyListWhenUserHasNoRooms() throws Exception {
+        void getNoRooms() throws Exception {
+            // user is not a member of any rooms should return an empty list
             when(roomRepo.findAll()).thenReturn(List.of(room(12, OWNER_ID, "cccccc", OWNER_EMAIL)));
 
             mvc.perform(get("/dashboard").sessionAttr("user", stranger))
@@ -122,7 +133,8 @@ class RoomControllerTest {
     class CreateRoom {
 
         @Test
-        void createsRoomWithStrippedFieldsGeneratedCodeAndOrganizerAsFirstMember() throws Exception {
+        void postRoomWithFields() throws Exception {
+            // create a room with all the fields and stripped whitespace
             mvc.perform(post("/rooms/create")
                     .param("name", "  Summer Trip ")
                     .param("destination", " Lisbon  ")
@@ -141,7 +153,9 @@ class RoomControllerTest {
         }
 
         @Test
-        void regeneratesTripCodeWhenFirstOneIsAlreadyTaken() throws Exception {
+        void tripCodeCollision() throws Exception {
+            // if trip code is already taken it should generate a new one and save the room
+            // with that code
             when(roomRepo.findByTripCode(anyString())).thenReturn(new Room()).thenReturn(null);
 
             mvc.perform(post("/rooms/create")
@@ -183,7 +197,8 @@ class RoomControllerTest {
         }
 
         @Test
-        void missingParameterReturnsBadRequest() throws Exception {
+        void missingParam() throws Exception {
+            // missing params should return a bad request
             mvc.perform(post("/rooms/create")
                     .param("name", "Trip")
                     .sessionAttr("user", owner))
@@ -197,20 +212,30 @@ class RoomControllerTest {
     class GetRoom {
 
         @Test
-        void memberSeesRoomAndMembers() throws Exception {
+        void memberView() throws Exception {
+            // get votes and ininerary for the room and return the room view
             Room room = existingRoom();
             List<AppUser> memberAccounts = List.of();
+            List<ItineraryItem> items = List.of(
+                    new ItineraryItem(ROOM_ID, OWNER_ID, "Museum", null, LocalDateTime.of(2026, 12, 20, 10, 0), false));
             when(users.findByEmailIn(room.getMembers())).thenReturn(memberAccounts);
+            when(itineraryRepo.findByRoomIdOrderByScheduledAtAsc(ROOM_ID)).thenReturn(items);
 
-            mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", guest))
+            MvcResult result = mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", guest))
                     .andExpect(status().isOk())
                     .andExpect(view().name("room"))
                     .andExpect(model().attribute("room", room))
-                    .andExpect(model().attribute("members", memberAccounts));
+                    .andExpect(model().attribute("members", memberAccounts))
+                    .andExpect(model().attribute("itinerary", items))
+                    .andReturn();
+
+            verify(votingService).summaryFor(ROOM_ID, guest);
+            assertThat(result.getModelAndView().getModel()).containsKey("votes");
         }
 
         @Test
-        void ownerNotInMembersListCanStillView() throws Exception {
+        void ownerView() throws Exception {
+            // owner should be able to view the room
             Room room = room(ROOM_ID, OWNER_ID, "abc123", GUEST_EMAIL);
             when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
@@ -220,21 +245,24 @@ class RoomControllerTest {
         }
 
         @Test
-        void nonMemberIsForbidden() throws Exception {
+        void guestIsForbidden() throws Exception {
             existingRoom();
 
             mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", stranger))
                     .andExpect(status().isForbidden());
 
             verify(users, never()).findByEmailIn(any());
+            verifyNoInteractions(votingService, itineraryRepo);
         }
 
         @Test
-        void unknownRoomIsNotFound() throws Exception {
+        void notFound() throws Exception {
             noRoom();
 
             mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", owner))
                     .andExpect(status().isNotFound());
+
+            verifyNoInteractions(votingService, itineraryRepo);
         }
     }
 
@@ -242,7 +270,9 @@ class RoomControllerTest {
     class EditDestination {
 
         @Test
-        void ownerUpdatesDestinationStripped() throws Exception {
+        void ownerUpdates() throws Exception {
+            // owner should be able to update the destination and it should be stripped of
+            // whitespace
             Room room = existingRoom();
 
             mvc.perform(post("/rooms/{id}/destination", ROOM_ID)
@@ -255,7 +285,8 @@ class RoomControllerTest {
         }
 
         @Test
-        void blankDestinationIsRejectedAndNotSaved() throws Exception {
+        void blankRejected() throws Exception {
+            // blank destination should return an error
             Room room = existingRoom();
 
             mvc.perform(post("/rooms/{id}/destination", ROOM_ID)
@@ -269,7 +300,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void nonOwnerMemberIsForbidden() throws Exception {
+        void guestIsForbidden() throws Exception {
             Room room = existingRoom();
 
             mvc.perform(post("/rooms/{id}/destination", ROOM_ID)
@@ -282,7 +313,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void unknownRoomIsNotFound() throws Exception {
+        void notFound() throws Exception {
             noRoom();
 
             mvc.perform(post("/rooms/{id}/destination", ROOM_ID)
@@ -298,7 +329,8 @@ class RoomControllerTest {
     class JoinRoom {
 
         @Test
-        void unknownCodeShowsError() throws Exception {
+        void unknownCode() throws Exception {
+            // unknown trip code should return error
             when(roomRepo.findByTripCode("zzzzzz")).thenReturn(null);
 
             mvc.perform(post("/rooms/join").param("tripCode", "zzzzzz").sessionAttr("user", stranger))
@@ -309,7 +341,8 @@ class RoomControllerTest {
         }
 
         @Test
-        void codeIsStrippedAndLowercasedBeforeLookup() throws Exception {
+        void normalizedQuery() throws Exception {
+            // trip code should be stripped of whitespace and lowercased before searching
             Room room = existingRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
@@ -320,7 +353,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void newUserIsAddedAsMemberAndSaved() throws Exception {
+        void addMember() throws Exception {
             Room room = existingRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
@@ -332,7 +365,8 @@ class RoomControllerTest {
         }
 
         @Test
-        void existingMemberIsNotAddedTwiceOrResaved() throws Exception {
+        void existingMember() throws Exception {
+            // if the user is already a member of the room it should not save the room again
             Room room = existingRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
@@ -348,7 +382,7 @@ class RoomControllerTest {
     class LeaveRoom {
 
         @Test
-        void memberLeavesAndRoomIsSaved() throws Exception {
+        void memberLeaves() throws Exception {
             Room room = existingRoom();
 
             mvc.perform(post("/rooms/{id}/leave", ROOM_ID).sessionAttr("user", guest))
@@ -370,7 +404,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void nonMemberCannotLeave() throws Exception {
+        void guestIsForbidden() throws Exception {
             existingRoom();
 
             mvc.perform(post("/rooms/{id}/leave", ROOM_ID).sessionAttr("user", stranger))
@@ -380,7 +414,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void unknownRoomIsNotFound() throws Exception {
+        void notFound() throws Exception {
             noRoom();
 
             mvc.perform(post("/rooms/{id}/leave", ROOM_ID).sessionAttr("user", guest))
@@ -402,7 +436,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void nonOwnerMemberCannotDelete() throws Exception {
+        void guestIsForbidden() throws Exception {
             existingRoom();
 
             mvc.perform(post("/rooms/{id}/delete", ROOM_ID).sessionAttr("user", guest))
@@ -412,7 +446,7 @@ class RoomControllerTest {
         }
 
         @Test
-        void unknownRoomIsNotFound() throws Exception {
+        void notFound() throws Exception {
             noRoom();
 
             mvc.perform(post("/rooms/{id}/delete", ROOM_ID).sessionAttr("user", owner))
