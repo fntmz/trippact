@@ -57,7 +57,7 @@ public class ItineraryService {
         itinerary.delete(item);
     }
     @Transactional
-    public ItineraryItem add(Long roomId, UserView user, String title, String description,LocalDateTime scheduledAt, BigDecimal cost) {
+    public ItineraryItem add(Long roomId, UserView user, String title, String description,LocalDateTime scheduledAt,BigDecimal cost) {
     requireMember(requireRoom(roomId), user);
 
     if (title == null || title.isBlank()) {
@@ -85,8 +85,6 @@ public class ItineraryService {
         if (cost.compareTo(new BigDecimal("99999999.99")) > 0) {
             throw new IllegalArgumentException("Cost must be less than 99,999,999.99");
         }
-
-
     }
     String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
     return itinerary.save(new ItineraryItem(roomId, user.id(), title.strip(), cleanDescription, scheduledAt, false, cost));
