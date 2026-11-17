@@ -75,7 +75,19 @@ public class ItineraryService {
     if (!scheduledAt.isAfter(LocalDateTime.now())) {
         throw new IllegalArgumentException("Pick a date and time in the future.");
     }
+    if (cost != null){
+        if (cost.compareTo(BigDecimal.ZERO) < 0){
+            throw new IllegalArgumentException("Cost must be a positive number.");
+        }
+        if (cost.stripTrailingZeros().scale() > 2) {
+                throw new IllegalArgumentException("Cost can have at most 2 decimal places.");
+        }
+        if (cost.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("Cost must be less than 99,999,999.99");
+        }
 
+
+    }
     String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
     return itinerary.save(new ItineraryItem(roomId, user.id(), title.strip(), cleanDescription, scheduledAt, false, cost));
     }
