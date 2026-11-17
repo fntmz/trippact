@@ -43,6 +43,7 @@ import com.trippact.trippact.itinerary.ItineraryRepository;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
+import com.trippact.trippact.models.PackingService;
 
 @ExtendWith(MockitoExtension.class)
 class RoomControllerTests {
@@ -64,6 +65,8 @@ class RoomControllerTests {
     private ItineraryRepository itineraryRepo;
     @Mock
     private VotingService votingService;
+    @Mock 
+    private PackingService packingService;
 
     private MockMvc mvc;
 
@@ -74,7 +77,7 @@ class RoomControllerTests {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders
-                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService))
+                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService, packingService))
                 .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/views/", ".jsp"))
                 .build();
     }
