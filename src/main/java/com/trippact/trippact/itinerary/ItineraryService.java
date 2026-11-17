@@ -76,13 +76,13 @@ public class ItineraryService {
         throw new IllegalArgumentException("Pick a date and time in the future.");
     }
     if (cost != null){
-        if (cost.signum() < 0){
+        if (cost.compareTo(BigDecimal.ZERO) < 0){
             throw new IllegalArgumentException("Cost must be a positive number.");
         }
         if (cost.stripTrailingZeros().scale() > 2) {
                 throw new IllegalArgumentException("Cost can have at most 2 decimal places.");
         }
-        if (cost.signum() > 99999999.99) {
+        if (cost.compareTo(new BigDecimal("99999999.99")) > 0) {
             throw new IllegalArgumentException("Cost must be less than 99,999,999.99");
         }
 
