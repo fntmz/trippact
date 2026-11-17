@@ -1,37 +1,38 @@
 package com.trippact.trippact;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import org.mockito.Mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
 import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService.UserView;
-import com.trippact.trippact.account.UserRepository;
 import com.trippact.trippact.controllers.ItineraryController;
 import com.trippact.trippact.itinerary.ItineraryItem;
 import com.trippact.trippact.itinerary.ItineraryRepository;
@@ -41,457 +42,498 @@ import com.trippact.trippact.models.RoomRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class ItineraryControllerTests {
+
     private static final Long OWNER_ID = 1L;
     private static final Long GUEST_ID = 2L;
-    private static final Long STRANGER_ID = 3L;
     private static final Long ROOM_ID = 42L;
     private static final Long ITINERARY_ITEM_ID = 6L;
 
-    private static final String OWNER_EMAIL = "owner@example.com";
-    private static final String GUEST_EMAIL = "guest@example.com";
-    private static final String STRANGER_EMAIL = "stranger@example.com";
     private static final String PANEL = "/rooms/" + ROOM_ID + "#itinerary-panel";
+
+    private static final String TITLE = "Disneyland";
+    private static final String DESCRIPTION = "Group visit to Disneyland";
 
     @Mock
     private RoomRepository roomRepo;
-    @Mock
-    private UserRepository users;
+
     @Mock
     private ItineraryRepository itineraryRepo;
-    @Mock
-    private ItineraryService itineraryServ;
 
     private MockMvc mvc;
+    private LocalDateTime scheduledAt;
 
-    private final UserView owner = user(OWNER_ID, OWNER_EMAIL);
-    private final UserView guest = user(GUEST_ID, GUEST_EMAIL);
-    private final UserView stranger = user(STRANGER_ID, STRANGER_EMAIL);
+    private final UserView owner = user(OWNER_ID, "owner@example.com");
+
+    private final UserView guest = user(GUEST_ID, "guest@example.com");
+
+    private final UserView stranger = user(3L, "stranger@example.com");
 
     @BeforeEach
     void setup() {
-        mvc = MockMvcBuilders.standaloneSetup(new ItineraryController(itineraryServ))
-                .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/views/", ".jsp"))
+        // CHANGED: real service runs permission and validation checks.
+        var itineraryService = new ItineraryService(itineraryRepo, roomRepo);
+
+        mvc = MockMvcBuilders
+                .standaloneSetup(new ItineraryController(itineraryService))
                 .build();
-    }
-    private static UserView user(long id, String email) {
-        return new UserView(id, "Display " + id, email, AccountRole.USER);
-    }
-    private static Room room(long id, long ownerId, String code, String... members) {
-        Room room = new Room(ownerId, "Trip", "Paris", code, new ArrayList<>(List.of(members)));
-        room.setId(id);
-        return room;
-    }
-    private Room existingRoom() {
-        Room room = room(ROOM_ID, OWNER_ID, "abc123", OWNER_EMAIL, GUEST_EMAIL);
-        when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.of(room));
-        return room;
+
+        // CHANGED: valid activity dates are in the future.
+        scheduledAt = LocalDateTime.now()
+                .plusDays(7)
+                .withNano(0);
     }
 
-    private void noRoom() {
-        when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.empty());
+    private static UserView user(long id, String email) {
+        return new UserView(
+                id, "Display " + id, email, AccountRole.USER);
+    }
+
+    private void existingRoom() {
+        Room room = new Room(
+                OWNER_ID,
+                "Trip",
+                "Paris",
+                "abc123",
+                new ArrayList<>(List.of(owner.email(), guest.email())));
+
+        room.setId(ROOM_ID);
+
+        when(roomRepo.findById(ROOM_ID))
+                .thenReturn(Optional.of(room));
     }
 
     private ItineraryItem existingItineraryItem() {
-        ItineraryItem item = new ItineraryItem(ITINERARY_ITEM_ID, OWNER_ID, "Title", "Description", LocalDateTime.now(), false, null);
-        when(itineraryRepo.findById(ITINERARY_ITEM_ID)).thenReturn(Optional.of(item));
+        // CHANGED: room ID and item ID are separate.
+        ItineraryItem item = new ItineraryItem(
+                ROOM_ID,
+                OWNER_ID,
+                TITLE,
+                DESCRIPTION,
+                scheduledAt,
+                false);
+
+        item.setId(ITINERARY_ITEM_ID);
+
+        // CHANGED: this is the lookup used by the actual service.
+        when(itineraryRepo.findByIdAndRoomId(
+                ITINERARY_ITEM_ID, ROOM_ID))
+                .thenReturn(Optional.of(item));
+
         return item;
     }
-    @Nested 
+
+    // CHANGED: helpers keep requests consistent and allow omitted fields.
+    private MockHttpServletRequestBuilder addRequest(
+            UserView user,
+            String title,
+            String description,
+            String date,
+            String cost) {
+
+        var request = post(
+                "/rooms/{roomId}/itinerary/add", ROOM_ID)
+                .sessionAttr("user", user);
+
+        if (title != null) {
+            request.param("title", title);
+        }
+        if (description != null) {
+            request.param("description", description);
+        }
+        if (date != null) {
+            request.param("scheduledAt", date);
+        }
+        if (cost != null) {
+            request.param("cost", cost);
+        }
+
+        return request;
+    }
+
+    private MockHttpServletRequestBuilder itemRequest(
+            String action, UserView user) {
+
+        var request = post(
+                "/rooms/{roomId}/itinerary/{itemId}/{action}",
+                ROOM_ID, ITINERARY_ITEM_ID, action);
+
+        if (user != null) {
+            request.sessionAttr("user", user);
+        }
+
+        return request;
+    }
+
+    private void verifySaved(
+            UserView proposer,
+            String description,
+            BigDecimal cost) {
+
+        // CHANGED: verify the entity saved by the real service.
+        var captor = ArgumentCaptor.forClass(ItineraryItem.class);
+        verify(itineraryRepo).save(captor.capture());
+
+        ItineraryItem item = captor.getValue();
+
+        assertThat(item.getRoomId())
+                .isEqualTo(ROOM_ID.longValue());
+        assertThat(item.getProposerId())
+                .isEqualTo(proposer.id().longValue());
+        assertThat(item.getTitle()).isEqualTo(TITLE);
+        assertThat(item.getDescription()).isEqualTo(description);
+        assertThat(item.getScheduledAt()).isEqualTo(scheduledAt);
+        assertThat(item.getCost()).isEqualTo(cost);
+        assertThat(item.isApproved()).isFalse();
+    }
+
+    @Nested
     class AddItineraryItemTests {
+
         @Test
         void ownerAdds() throws Exception {
             existingRoom();
-            LocalDateTime scheduledAt = LocalDateTime.now();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "disneyland")
-                    .param("description", "5 grown ahh dudes going to disneyland")
-                    .param("scheduledAt", scheduledAt.toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).add(ROOM_ID, owner, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, new BigDecimal("100.00"));
+
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL));
+
+            verifySaved(
+                    owner, DESCRIPTION, new BigDecimal("100.00"));
         }
+
+        @Test // CHANGED: previously missing.
         void ownerAddsNoCost() throws Exception {
             existingRoom();
-            LocalDateTime scheduledAt = LocalDateTime.now();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "disneyland")
-                    .param("description", "5 grown ahh dudes going to disneyland")
-                    .param("scheduledAt", scheduledAt.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).add(ROOM_ID, owner, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, null);
+
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), null))
+                    .andExpect(redirectedUrl(PANEL));
+
+            verifySaved(owner, DESCRIPTION, null);
         }
+
         @Test
         void guestAdds() throws Exception {
             existingRoom();
-            LocalDateTime scheduledAt = LocalDateTime.now();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", guest)
-                    .param("title", "Disneyland")
-                    .param("description", "5 grown ahh dudes going to disneyland")
-                    .param("scheduledAt", scheduledAt.toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
 
-           verify(itineraryServ, times(1)).add(ROOM_ID, guest, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, new BigDecimal("100.00"));
+            // CHANGED: submitted and expected title have matching case.
+            mvc.perform(addRequest(
+                    guest, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL));
+
+            verifySaved(
+                    guest, DESCRIPTION, new BigDecimal("100.00"));
         }
+
         @Test
         void guestAddsNoCost() throws Exception {
             existingRoom();
-            LocalDateTime scheduledAt = LocalDateTime.now();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", guest)
-                    .param("title", "Disneyland")
-                    .param("description", "5 grown ahh dudes going to disneyland")
-                    .param("scheduledAt", scheduledAt.toString()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
 
-           verify(itineraryServ, times(1)).add(ROOM_ID, guest, "disneyland", "5 grown ahh dudes going to disneyland", scheduledAt, null);
+            mvc.perform(addRequest(
+                    guest, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), null))
+                    .andExpect(redirectedUrl(PANEL));
+
+            verifySaved(guest, DESCRIPTION, null);
         }
+
         @Test
-        void strangerAdds() throws Exception {
+        void strangerCannotAdd() throws Exception {
             existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", stranger)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().isForbidden());
-            verifyNoInteractions(itineraryServ);
+
+            mvc.perform(addRequest(
+                    stranger, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(status().isForbidden());
+
+            verify(itineraryRepo, never()).save(any());
         }
+
         @Test
-        void noRoomAdds() throws Exception {
-            noRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().isNotFound());
-            verifyNoInteractions(itineraryServ);
+        void missingRoomIsNotFound() throws Exception {
+            when(roomRepo.findById(ROOM_ID))
+                    .thenReturn(Optional.empty());
+
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(status().isNotFound());
+
+            verify(itineraryRepo, never()).save(any());
         }
+
         @Test
-        void noUserAdds() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().isUnauthorized());
-            verifyNoInteractions(itineraryServ);
+        void noUserIsUnauthorized() throws Exception {
+            // CHANGED: authentication fails before repository access.
+            mvc.perform(post(
+                    "/rooms/{roomId}/itinerary/add", ROOM_ID))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(roomRepo, itineraryRepo);
         }
+
         @Test
-        void rejectsBlankCostandDescriptionAdds() throws Exception {
+        void acceptsBlankCostAndDescription() throws Exception {
             existingRoom();
-            LocalDateTime scheduledAt = LocalDateTime.now();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "")
-                    .param("scheduledAt", scheduledAt.toString())
-                    .param("cost", ""))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            ArgumentCaptor<ItineraryItem> captor = ArgumentCaptor.forClass(ItineraryItem.class);
-            verify(itineraryRepo).save(captor.capture());
-            ItineraryItem savedItem = captor.getValue();
-            assertThat(savedItem.getRoomId()).isEqualTo(ROOM_ID);   
-            assertThat(savedItem.getProposerId()).isEqualTo(OWNER_ID);
-            assertThat(savedItem.getTitle()).isEqualTo("New Item");
-            assertThat(savedItem.getDescription()).isEqualTo("");
-            assertThat(savedItem.getScheduledAt()).isEqualTo(scheduledAt);
-            assertThat(savedItem.getCost()).isNull();
+
+            mvc.perform(addRequest(
+                    owner, TITLE, "",
+                    scheduledAt.toString(), ""))
+                    .andExpect(redirectedUrl(PANEL));
+
+            // CHANGED: blank optional descriptions are stored as null.
+            verifySaved(owner, null, null);
         }
+
         @Test
-        void rejectsMissingFields() throws Exception {
+        void acceptsMissingDescription() throws Exception {
             existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+            mvc.perform(addRequest(
+                    owner, TITLE, null,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL));
+
+            verifySaved(owner, null, new BigDecimal("100.00"));
         }
-        @Test
-        void rejectsInvalidDate() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", "invalid-date")
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+        // CHANGED: each supplied value runs as a separate test case.
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = { "invalid-date" })
+        void rejectsMissingOrInvalidDate(String date) throws Exception {
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION, date, "100.00"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            // CHANGED: parsing fails before repository access.
+            verifyNoInteractions(roomRepo, itineraryRepo);
         }
-        @Test   
-        void rejectsPastDate() throws Exception {
-            existingRoom();
-            LocalDateTime pastDate = LocalDateTime.now().minusDays(1);
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", pastDate.toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
-        }
+
         @Test
         void rejectsInvalidCost() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "invalid-cost"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), "invalid-cost"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verifyNoInteractions(roomRepo, itineraryRepo);
         }
+
         @Test
-        void rejectsNegativeCost() throws Exception {
+        void rejectsPastDate() throws Exception {
             existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "-100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    LocalDateTime.now().minusDays(1).toString(),
+                    "100.00"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verify(itineraryRepo, never()).save(any());
         }
-         @Test   
-        void rejectsTooLongCost() throws Exception {
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "-100.00",
+                "11111111111",
+                "100.123"
+        })
+        void rejectsInvalidCostValues(String cost) throws Exception {
             existingRoom();
-            String longCost = "1".repeat(11); // 11 digits
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", longCost))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+            mvc.perform(addRequest(
+                    owner, TITLE, DESCRIPTION,
+                    scheduledAt.toString(), cost))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verify(itineraryRepo, never()).save(any());
         }
-        @Test
-        void rejectsTooManyDecimalPlacesInCost() throws Exception {
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = { " " })
+        void rejectsMissingOrBlankTitle(String title) throws Exception {
             existingRoom();
-            String invalidCost = "100.123"; // 3 decimal places
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", invalidCost))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+            mvc.perform(addRequest(
+                    owner, title, DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verify(itineraryRepo, never()).save(any());
         }
+
         @Test
         void rejectsTooLongTitle() throws Exception {
             existingRoom();
-            String longTitle = "A".repeat(101);
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", longTitle)
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
+
+            mvc.perform(addRequest(
+                    owner, "A".repeat(101), DESCRIPTION,
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verify(itineraryRepo, never()).save(any());
         }
-        
-        @Test
-        void rejectsBlankTitle() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "")
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
-        }
-        @Test
-        void rejectsNullTitle() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("description", "Description")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
-        }
-        @Test
-        void rejectsNullDescription() throws Exception {
-            existingRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
-        }   
+
         @Test
         void rejectsTooLongDescription() throws Exception {
             existingRoom();
-            String longDescription = "A".repeat(2001);
-            mvc.perform(post("/rooms/{roomId}/itinerary/add", ROOM_ID)
-                    .sessionAttr("user", owner)
-                    .param("title", "New Item")
-                    .param("description", longDescription)
-                    .param("scheduledAt", LocalDateTime.now().toString())
-                    .param("cost", "100.00"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL))
-                .andExpect(flash().attributeExists("error"));
-            verify(itineraryServ, times(1)).add(any(Long.class), any(UserView.class), anyString(), anyString(), any(LocalDateTime.class), any());
-        }    
-    }
-    class ApproveItineraryItemTests {
-        @Test
-        void ownerApproves() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).approve(ROOM_ID, ITINERARY_ITEM_ID, owner);
-        }
-        @Test
-        void rejectsGuestApproves() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", guest))
-                .andExpect(status().isForbidden());
-            verify(itineraryServ, never()).approve(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test
-        void rejectsStrangerApproves() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", stranger))
-                .andExpect(status().isForbidden());
-            verify(itineraryServ, never()).approve(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noRoomApproves() throws Exception {
-            noRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().isNotFound());
-            verify(itineraryServ, never()).approve(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noItemApproves() throws Exception {
-            existingRoom();
-            when(itineraryRepo.findById(ITINERARY_ITEM_ID)).thenReturn(Optional.empty());
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().isNotFound());
-            verify(itineraryServ, never()).approve(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noUserApproves() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/approve", ROOM_ID, ITINERARY_ITEM_ID))
-                .andExpect(status().isUnauthorized());
-            verify(itineraryServ, never()).approve(any(Long.class), any(Long.class), any(UserView.class));
-        }       
-    }
-    class DeleteItineraryItemTests {
-        @Test
-        void ownerDeletes() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).delete(ROOM_ID, ITINERARY_ITEM_ID, owner);
-        }
-        @Test
-        void guestDeletes() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", guest))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PANEL));
-            verify(itineraryServ, times(1)).delete(ROOM_ID, ITINERARY_ITEM_ID, guest);
-        }
-        @Test
-        void rejectsStrangerDeletes() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", stranger))
-                .andExpect(status().isForbidden());
-            verify(itineraryServ, never()).delete(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noRoomDeletes() throws Exception {
-            noRoom();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().isNotFound());
-            verify(itineraryServ, never()).delete(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noItemDeletes() throws Exception {
-            existingRoom();
-            when(itineraryRepo.findById(ITINERARY_ITEM_ID)).thenReturn(Optional.empty());
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID)
-                    .sessionAttr("user", owner))
-                .andExpect(status().isNotFound());
-            verify(itineraryServ, never()).delete(any(Long.class), any(Long.class), any(UserView.class));
-        }
-        @Test 
-        void noUserDeletes() throws Exception {
-            existingRoom();
-            existingItineraryItem();
-            mvc.perform(post("/rooms/{roomId}/itinerary/{itemId}/delete", ROOM_ID, ITINERARY_ITEM_ID))
-                .andExpect(status().isUnauthorized());
-            verify(itineraryServ, never()).delete(any(Long.class), any(Long.class), any(UserView.class));
+
+            mvc.perform(addRequest(
+                    owner, TITLE, "A".repeat(2001),
+                    scheduledAt.toString(), "100.00"))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("error"));
+
+            verify(itineraryRepo, never()).save(any());
         }
     }
 
-    
+    @Nested // CHANGED: approval tests are now discovered.
+    class ApproveItineraryItemTests {
+
+        @Test
+        void ownerApproves() throws Exception {
+            existingRoom();
+            ItineraryItem item = existingItineraryItem();
+
+            mvc.perform(itemRequest("approve", owner))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("success"));
+
+            assertThat(item.isApproved()).isTrue();
+        }
+
+        @Test
+        void guestCannotApprove() throws Exception {
+            existingRoom();
+
+            mvc.perform(itemRequest("approve", guest))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void strangerCannotApprove() throws Exception {
+            existingRoom();
+
+            mvc.perform(itemRequest("approve", stranger))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void missingRoomIsNotFound() throws Exception {
+            when(roomRepo.findById(ROOM_ID))
+                    .thenReturn(Optional.empty());
+
+            mvc.perform(itemRequest("approve", owner))
+                    .andExpect(status().isNotFound());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void missingItemIsNotFound() throws Exception {
+            existingRoom();
+
+            when(itineraryRepo.findByIdAndRoomId(
+                    ITINERARY_ITEM_ID, ROOM_ID))
+                    .thenReturn(Optional.empty());
+
+            mvc.perform(itemRequest("approve", owner))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        void noUserIsUnauthorized() throws Exception {
+            mvc.perform(itemRequest("approve", null))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(roomRepo, itineraryRepo);
+        }
+    }
+
+    @Nested // CHANGED: deletion tests are now discovered.
+    class DeleteItineraryItemTests {
+
+        @Test
+        void ownerDeletes() throws Exception {
+            existingRoom();
+            ItineraryItem item = existingItineraryItem();
+
+            mvc.perform(itemRequest("delete", owner))
+                    .andExpect(redirectedUrl(PANEL))
+                    .andExpect(flash().attributeExists("success"));
+
+            verify(itineraryRepo).delete(item);
+        }
+
+        @Test
+        void guestCannotDelete() throws Exception {
+            existingRoom();
+
+            // CHANGED: only the organizer can delete activities.
+            mvc.perform(itemRequest("delete", guest))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void strangerCannotDelete() throws Exception {
+            existingRoom();
+
+            mvc.perform(itemRequest("delete", stranger))
+                    .andExpect(status().isForbidden());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void missingRoomIsNotFound() throws Exception {
+            when(roomRepo.findById(ROOM_ID))
+                    .thenReturn(Optional.empty());
+
+            mvc.perform(itemRequest("delete", owner))
+                    .andExpect(status().isNotFound());
+
+            verifyNoInteractions(itineraryRepo);
+        }
+
+        @Test
+        void missingItemIsNotFound() throws Exception {
+            existingRoom();
+
+            when(itineraryRepo.findByIdAndRoomId(
+                    ITINERARY_ITEM_ID, ROOM_ID))
+                    .thenReturn(Optional.empty());
+
+            mvc.perform(itemRequest("delete", owner))
+                    .andExpect(status().isNotFound());
+
+            verify(itineraryRepo, never())
+                    .delete(any(ItineraryItem.class));
+        }
+
+        @Test
+        void noUserIsUnauthorized() throws Exception {
+            mvc.perform(itemRequest("delete", null))
+                    .andExpect(status().isUnauthorized());
+
+            verifyNoInteractions(roomRepo, itineraryRepo);
+        }
+    }
 }
