@@ -70,12 +70,14 @@ public class ItineraryControllerTests {
 
         @BeforeEach
         void setup() {
+                // CHANGED: real service runs permission and validation checks.
                 var itineraryService = new ItineraryService(itineraryRepo, roomRepo);
 
                 mvc = MockMvcBuilders
                                 .standaloneSetup(new ItineraryController(itineraryService))
                                 .build();
 
+                // CHANGED: valid activity dates are in the future.
                 scheduledAt = LocalDateTime.now()
                                 .plusDays(7)
                                 .withNano(0);
@@ -101,6 +103,7 @@ public class ItineraryControllerTests {
         }
 
         private ItineraryItem existingItineraryItem() {
+                // CHANGED: room ID and item ID are separate.
                 ItineraryItem item = new ItineraryItem(
                                 ROOM_ID,
                                 OWNER_ID,
@@ -111,6 +114,7 @@ public class ItineraryControllerTests {
 
                 item.setId(ITINERARY_ITEM_ID);
 
+                // CHANGED: this is the lookup used by the actual service.
                 when(itineraryRepo.findByIdAndRoomId(
                                 ITINERARY_ITEM_ID, ROOM_ID))
                                 .thenReturn(Optional.of(item));
@@ -118,6 +122,7 @@ public class ItineraryControllerTests {
                 return item;
         }
 
+        // CHANGED: helpers keep requests consistent and allow omitted fields.
         private MockHttpServletRequestBuilder addRequest(
                         UserView user,
                         String title,
@@ -164,6 +169,7 @@ public class ItineraryControllerTests {
                         String description,
                         BigDecimal cost) {
 
+                // CHANGED: verify the entity saved by the real service.
                 var captor = ArgumentCaptor.forClass(ItineraryItem.class);
                 verify(itineraryRepo).save(captor.capture());
 
@@ -196,7 +202,7 @@ public class ItineraryControllerTests {
                                         owner, DESCRIPTION, new BigDecimal("100.00"));
                 }
 
-                @Test
+                @Test // CHANGED: previously missing.
                 void ownerAddsNoCost() throws Exception {
                         existingRoom();
 
@@ -212,6 +218,7 @@ public class ItineraryControllerTests {
                 void guestAdds() throws Exception {
                         existingRoom();
 
+                        // CHANGED: submitted and expected title have matching case.
                         mvc.perform(addRequest(
                                         guest, TITLE, DESCRIPTION,
                                         scheduledAt.toString(), "100.00"))
@@ -260,6 +267,7 @@ public class ItineraryControllerTests {
 
                 @Test
                 void noUserIsUnauthorized() throws Exception {
+                        // CHANGED: authentication fails before repository access.
                         mvc.perform(post(
                                         "/rooms/{roomId}/itinerary/add", ROOM_ID))
                                         .andExpect(status().isUnauthorized());
@@ -276,6 +284,7 @@ public class ItineraryControllerTests {
                                         scheduledAt.toString(), ""))
                                         .andExpect(redirectedUrl(PANEL));
 
+                        // CHANGED: blank optional descriptions are stored as null.
                         verifySaved(owner, null, null);
                 }
 
@@ -291,6 +300,7 @@ public class ItineraryControllerTests {
                         verifySaved(owner, null, new BigDecimal("100.00"));
                 }
 
+                // CHANGED: each supplied value runs as a separate test case.
                 @ParameterizedTest
                 @NullAndEmptySource
                 @ValueSource(strings = { "invalid-date" })
@@ -300,6 +310,7 @@ public class ItineraryControllerTests {
                                         .andExpect(redirectedUrl(PANEL))
                                         .andExpect(flash().attributeExists("error"));
 
+                        // CHANGED: parsing fails before repository access.
                         verifyNoInteractions(roomRepo, itineraryRepo);
                 }
 
@@ -388,7 +399,7 @@ public class ItineraryControllerTests {
                 }
         }
 
-        @Nested
+        @Nested // CHANGED: approval tests are now discovered.
         class ApproveItineraryItemTests {
 
                 @Test
@@ -455,7 +466,7 @@ public class ItineraryControllerTests {
                 }
         }
 
-        @Nested
+        @Nested // CHANGED: deletion tests are now discovered.
         class DeleteItineraryItemTests {
 
                 @Test
@@ -474,6 +485,7 @@ public class ItineraryControllerTests {
                 void guestCannotDelete() throws Exception {
                         existingRoom();
 
+                        // CHANGED: only the organizer can delete activities.
                         mvc.perform(itemRequest("delete", guest))
                                         .andExpect(status().isForbidden());
 
