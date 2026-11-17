@@ -7,14 +7,14 @@
     <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
     <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
 </head>
-<body>
-<div th:fragment="packing">
-    <div class="mb-4">
+<body class="planning-preview">
+<div class="planning-content" th:fragment="packing">
+    <div class="planning-heading mb-4">
         <h2 id="packing-heading" class="h4">Shared Packing List</h2>
     </div>
     <div class="row g-4">
         <div class="col-lg-5">
-            <div class="card p-4">
+            <div class="card planning-card p-4">
                 <fieldset>
                     <legend class="h5 mb-3">Add a packing item</legend>
                     <label class="form-label" for="packing-name">Item name</label>
@@ -26,17 +26,19 @@
             </div>
         </div>
         <div class="col-lg-7">
-            <div class="card p-4">
+            <div class="card planning-card p-4">
                 <h3 class="h5">Items to bring</h3>
-                <article class="border rounded p-3 mt-3">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <h4 class="h6 mb-1">Water bottles</h4>
-                        <span class="badge organizer-badge">Not packed</span>
+                <article class="planning-item mt-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <h4 class="h6 fw-semibold mb-1 text-break">Water bottles</h4>
+                        <span class="planning-status">Not packed</span>
                     </div>
-                    <p class="text-muted small mb-2">Quantity: 6</p>
-                    <p class="small mb-3">Unclaimed</p>
+                    <dl class="packing-details mb-3">
+                        <div><dt>Quantity</dt><dd>6</dd></div>
+                        <div><dt>Bringing it</dt><dd>Unclaimed</dd></div>
+                    </dl>
 
-                    <div class="d-flex flex-wrap gap-2">
+                    <div class="planning-item-actions d-flex flex-wrap gap-2">
                         <button class="btn btn-gray btn-sm" type="button">I'll bring this</button>
                         <button class="btn btn-gray btn-sm" type="button" disabled>
                             Mark packed
