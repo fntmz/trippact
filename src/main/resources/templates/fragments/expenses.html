@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shared Expenses | TripPact</title>
+    <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
+</head>
+<body class="planning-preview expenses-preview">
+<p class="preview-note text-muted small">Expenses mockup | Sample data</p>
+<div class="planning-content" th:fragment="expenses">
+    <div class="planning-heading mb-4">
+        <h2 id="expenses-heading" class="h4">Expenses</h2>
+    </div>
+    <div class="d-none" role="alert" th:if="${expenseError}"
+         th:class="'alert alert-danger'" th:text="${expenseError}"></div>
+    <div class="d-none" role="status" th:if="${expenseSuccess}"
+         th:class="'alert alert-success'" th:text="${expenseSuccess}"></div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <form class="card planning-card p-4" method="post"
+                  th:action="@{/rooms/{roomId}/expenses/add(roomId=${room.id})}">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <fieldset th:disabled="${expenses == null}">
+                    <legend class="h5 mb-3">Add an expense</legend>
+                    <label class="form-label" for="expense-description">Description</label>
+                    <input class="form-control mb-3" id="expense-description" name="description"
+                           type="text" placeholder="e.g. Dinner" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-7">
+                            <label class="form-label" for="expense-amount">Amount</label>
+                            <input class="form-control" id="expense-amount" name="amount"
+                                   type="number" min="0.01" step="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label" for="expense-currency">Currency</label>
+                            <select class="form-select" id="expense-currency" name="currency" required>
+                                <option value="CAD">CAD</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="form-label" for="expense-payer">Paid by</label>
+                    <select class="form-select mb-3" id="expense-payer" name="payerId" required>
+                        <option value="">Select a member</option>
+                        <option value="1" th:each="member : ${members}" th:value="${member.id}"
+                                th:text="${member.displayName}">Alex</option>
+                        <option value="2" th:remove="all">Jordan</option>
+                    </select>
+                    <fieldset class="mb-4">
+                        <legend class="form-label fs-6">Split equally between</legend>
+                        <p class="text-muted small mb-2">Select everyone sharing the cost, including the payer if applicable.</p>
+                        <div class="expense-participants border rounded-3 p-3">
+                            <div class="form-check" th:each="member : ${members}">
+                                <input class="form-check-input" type="checkbox" name="participantIds"
+                                       id="expense-participant-1" value="1"
+                                       th:id="|expense-participant-${member.id}|" th:value="${member.id}">
+                                <label class="form-check-label" for="expense-participant-1"
+                                       th:for="|expense-participant-${member.id}|" th:text="${member.displayName}">Alex</label>
+                            </div>
+                            <div class="form-check" th:remove="all">
+                                <input class="form-check-input" type="checkbox" id="expense-participant-2"
+                                       name="participantIds" value="2">
+                                <label class="form-check-label" for="expense-participant-2">Jordan</label>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <button class="btn btn-gray w-100" type="submit" disabled
+                            th:disabled="${expenses == null}">Add expense</button>
+                </fieldset>
+            </form>
+        </div>
+        <div class="col-lg-7">
+            <div class="card planning-card p-4 mb-4">
+                <h3 class="h5">Expense history</h3>
+                <p class="d-none" th:if="${#lists.isEmpty(expenses)}"
+                   th:class="'planning-empty text-center text-muted py-4 mb-0'"
+                   th:text="${expenses == null ? 'Expenses are unavailable.' : 'No expenses yet.'}">No expenses yet.</p>
+                <article class="planning-item mt-3" th:each="expense : ${expenses}">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <h4 class="h6 fw-semibold mb-1 text-break" th:text="${expense.description}">Dinner</h4>
+                        <span class="fw-semibold"
+                              th:text="|${expense.currency} ${#numbers.formatDecimal(expense.amount, 1, 2)}|">CAD 40.00</span>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        <span th:text="|Paid by ${expense.payerName}|">Paid by Alex</span>
+                        <span th:if="${expense.currency != 'CAD'}"
+                              th:text="| · CAD ${#numbers.formatDecimal(expense.amountCad, 1, 2)}|"></span>
+                    </p>
+                </article>
+            </div>
+            <div class="card planning-card p-4">
+                <h3 class="h5">Who owes whom</h3>
+                <p class="planning-empty text-center text-muted py-4 mb-0"
+                   th:if="${#lists.isEmpty(expenseSettlements)}"
+                   th:text="${expenseSettlements == null ? 'Balances are unavailable.' : 'No outstanding balances.'}">Balances will appear here.</p>
+                <ul class="d-none" th:class="'list-unstyled mb-0'"
+                    th:unless="${#lists.isEmpty(expenseSettlements)}">
+                    <li class="planning-item d-flex flex-wrap justify-content-between gap-2 mt-2"
+                        th:each="settlement : ${expenseSettlements}">
+                        <span th:text="|${settlement.fromName} owes ${settlement.toName}|"></span>
+                        <strong th:text="|CAD ${#numbers.formatDecimal(settlement.amountCad, 1, 2)}|"></strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

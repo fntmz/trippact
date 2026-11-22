@@ -21,8 +21,8 @@
     <div class="room-tools d-flex flex-wrap justify-content-center mb-4" role="group" aria-label="Trip planning tools">
         <a class="btn room-tool-button" href="#itinerary-panel" data-room-tab="itinerary-panel">Itinerary &amp; Voting</a>
         <a class="btn room-tool-button" href="#packing-panel" data-room-tab="packing-panel">Packing List</a>
-        <button type="button" class="btn room-tool-button">Expenses</button>
-        <button type="button" class="btn room-tool-button">Weather</button>
+        <a class="btn room-tool-button" href="#expenses-panel" data-room-tab="expenses-panel">Expenses</a>
+        <a class="btn room-tool-button" href="#weather-panel" data-room-tab="weather-panel">Weather</a>
     </div>
     <div class="p-4 mb-4">
         <h1 class="fw-semibold text-break" th:text="${room.name}">Trip Name</h1>
@@ -40,6 +40,12 @@
         </section>
         <section id="packing-panel" class="room-planning-panel" aria-labelledby="packing-heading">
             <div th:replace="~{fragments/packing :: packing}"></div>
+        </section>
+        <section id="expenses-panel" class="room-planning-panel" aria-labelledby="expenses-heading">
+            <div th:replace="~{fragments/expenses :: expenses}"></div>
+        </section>
+        <section id="weather-panel" class="room-planning-panel" aria-labelledby="weather-heading">
+            <div th:replace="~{fragments/weather :: weather}"></div>
         </section>
     </div>
     <div class="row g-4">

@@ -161,6 +161,41 @@ a {
     margin: 0 auto;
 }
 
+:is(.expenses-preview, .weather-preview) {
+    background: #f8f8f9;
+}
+
+:is(.expenses-preview, .weather-preview) .preview-note {
+    max-width: 1000px;
+    margin: 0 0 8px;
+}
+
+:is(.expenses-preview, .weather-preview) > .planning-content {
+    margin: 0;
+}
+
+:is(.expenses-preview, .weather-preview) .planning-heading h2 {
+    font-weight: 500;
+    letter-spacing: normal;
+}
+
+:is(.expenses-preview, .weather-preview) .planning-card {
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+:is(.expenses-preview, .weather-preview) .planning-item {
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid #e8e6eb;
+    border-radius: 0;
+}
+
+.expenses-preview .expense-participants {
+    border: 0 !important;
+    padding: 0 !important;
+}
+
 .planning-heading h2 {
     font-size: clamp(24px, 3vw, 30px);
     font-weight: 600;
@@ -181,6 +216,19 @@ a {
     min-width: 0;
     padding: 12px 14px;
     border-radius: 8px;
+}
+
+.planning-card .form-select {
+    min-width: 0;
+    padding: 12px 36px 12px 14px;
+    border: 0;
+    border-radius: 8px;
+    background-color: #e8e6eb;
+    color: #000;
+}
+
+.planning-card .form-select:focus {
+    box-shadow: 0 0 0 3px #5282e940;
 }
 
 .planning-card textarea {
