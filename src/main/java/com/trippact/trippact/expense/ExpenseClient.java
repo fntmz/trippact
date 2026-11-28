@@ -7,13 +7,13 @@ import org.springframework.web.client.RestClient;
 @Component
 public class ExpenseClient {
     public record ExchangeRate(BigDecimal rate){}
-    private final RestClient restClient;
+    private final RestClient expenseClient;
     
     public ExpenseClient(RestClient.Builder builder){
-        this.restClient = builder.baseUrl("https://api.frankfurter.dev/v2").build();
+        this.expenseClient = builder.baseUrl("https://api.frankfurter.dev/v2").build();
     }
     public BigDecimal getRate(String base, String quote){
-        ExchangeRate response = restClient.get().uri("/rate/{base}/{quote}", base, quote).retrieve().body(ExchangeRate.class);
+        ExchangeRate response = expenseClient.get().uri("/rate/{base}/{quote}", base, quote).retrieve().body(ExchangeRate.class);
         if(response == null){
             throw new IllegalStateException("Empty response from Frankfurter API, bayern munich better");
         }
