@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import com.trippact.trippact.weather.WeatherClient.Daily.Hourly;
 import com.trippact.trippact.weather.WeatherClient.Weather;
 
 
@@ -22,7 +21,7 @@ public class WeatherClient {
         List<BigDecimal> temperature_2m,
         List<BigDecimal> precipitation_probability
     ) {}
-    
+
     private final RestClient weatherClient;
     
     public WeatherClient(RestClient.Builder builder){
