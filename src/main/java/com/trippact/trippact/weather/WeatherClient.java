@@ -15,7 +15,8 @@ public class WeatherClient {
         List<Integer> weather_code,
         List<BigDecimal> precipitation_probability_max,
         List<BigDecimal> temperature_2m_max,
-        List<BigDecimal> temperature_2m_min
+        List<BigDecimal> temperature_2m_min,
+        List<String> time
     ) {}
     public record Hourly(
         List<BigDecimal> temperature_2m,
@@ -40,7 +41,7 @@ public class WeatherClient {
 
 @Component 
 class GeocodeClient {
-    public record GeocodeCoord(BigDecimal latitude, BigDecimal longtitude){}
+    public record GeocodeCoord(BigDecimal latitude, BigDecimal longitude){}
     public record GeocodeResponse(List<GeocodeCoord> results) {};
 
     private final RestClient geocodeClient;
