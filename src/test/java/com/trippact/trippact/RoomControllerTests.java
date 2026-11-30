@@ -82,6 +82,8 @@ class RoomControllerTests {
                 .build();
     }
 
+    // helpers
+
     private static UserView user(long id, String email) {
         return new UserView(id, "Display " + id, email, AccountRole.USER);
     }
@@ -92,8 +94,12 @@ class RoomControllerTests {
         return room;
     }
 
+    private Room newRoom() {
+        return room(ROOM_ID, OWNER_ID, "abc123", OWNER_EMAIL, GUEST_EMAIL);
+    }
+
     private Room existingRoom() {
-        Room room = room(ROOM_ID, OWNER_ID, "abc123", OWNER_EMAIL, GUEST_EMAIL);
+        Room room = newRoom();
         when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.of(room));
         return room;
     }
@@ -346,7 +352,7 @@ class RoomControllerTests {
         @Test
         void normalizedQuery() throws Exception {
             // trip code should be stripped of whitespace and lowercased before searching
-            Room room = existingRoom();
+            Room room = newRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
             mvc.perform(post("/rooms/join").param("tripCode", "  ABC123 ").sessionAttr("user", stranger))
@@ -357,7 +363,7 @@ class RoomControllerTests {
 
         @Test
         void addMember() throws Exception {
-            Room room = existingRoom();
+            Room room = newRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
             mvc.perform(post("/rooms/join").param("tripCode", "abc123").sessionAttr("user", stranger))
@@ -370,7 +376,7 @@ class RoomControllerTests {
         @Test
         void existingMember() throws Exception {
             // if the user is already a member of the room it should not save the room again
-            Room room = existingRoom();
+            Room room = newRoom();
             when(roomRepo.findByTripCode("abc123")).thenReturn(room);
 
             mvc.perform(post("/rooms/join").param("tripCode", "abc123").sessionAttr("user", guest))

@@ -24,17 +24,17 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/add")
     public String addItem(@PathVariable Long roomId,
-                          @RequestParam String name,
-                          @RequestParam int quantity,
-                          HttpSession session,
-                          RedirectAttributes redirectAttributes) {
+            @RequestParam String name,
+            @RequestParam int quantity,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.addItem(
-                roomId, currentUser(session), name, quantity);
+                    roomId, currentUser(session), name, quantity);
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Packing item added successfully.");
+                    "packingSuccess", "Packing item added successfully.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -45,16 +45,16 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/{itemId}/delete")
     public String deleteItem(@PathVariable Long roomId,
-                             @PathVariable Long itemId,
-                             HttpSession session,
-                             RedirectAttributes redirectAttributes) {
+            @PathVariable Long itemId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.deleteItem(
-                roomId, itemId, currentUser(session));
+                    roomId, itemId, currentUser(session));
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Packing item deleted successfully.");
+                    "packingSuccess", "Packing item deleted successfully.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -65,16 +65,16 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/{itemId}/claim")
     public String claimItem(@PathVariable Long roomId,
-                            @PathVariable Long itemId,
-                            HttpSession session,
-                            RedirectAttributes redirectAttributes) {
+            @PathVariable Long itemId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.claimItem(
-                roomId, itemId, currentUser(session));
+                    roomId, itemId, currentUser(session));
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Item claimed successfully.");
+                    "packingSuccess", "Item claimed successfully.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -85,16 +85,16 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/{itemId}/unclaim")
     public String unclaimItem(@PathVariable Long roomId,
-                              @PathVariable Long itemId,
-                              HttpSession session,
-                              RedirectAttributes redirectAttributes) {
+            @PathVariable Long itemId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.unclaimItem(
-                roomId, itemId, currentUser(session));
+                    roomId, itemId, currentUser(session));
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Item unclaimed successfully.");
+                    "packingSuccess", "Item unclaimed successfully.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -105,16 +105,16 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/{itemId}/pack")
     public String markPacked(@PathVariable Long roomId,
-                             @PathVariable Long itemId,
-                             HttpSession session,
-                             RedirectAttributes redirectAttributes) {
+            @PathVariable Long itemId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.setPacked(
-                roomId, itemId, currentUser(session), true);
+                    roomId, itemId, currentUser(session), true);
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Item marked as packed.");
+                    "packingSuccess", "Item marked as packed.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -125,16 +125,16 @@ public class PackingController {
 
     @PostMapping("/rooms/{roomId}/packing/{itemId}/unpack")
     public String markUnpacked(@PathVariable Long roomId,
-                               @PathVariable Long itemId,
-                               HttpSession session,
-                               RedirectAttributes redirectAttributes) {
+            @PathVariable Long itemId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
         try {
             packingService.setPacked(
-                roomId, itemId, currentUser(session), false);
+                    roomId, itemId, currentUser(session), false);
 
             redirectAttributes.addFlashAttribute(
-                "packingSuccess", "Item marked as unpacked.");
+                    "packingSuccess", "Item marked as unpacked.");
 
         } catch (ResponseStatusException e) {
             handleError(e, redirectAttributes);
@@ -146,7 +146,7 @@ public class PackingController {
     // Convert expected packing errors into user-friendly messages.
     // Authorization and missing-resource errors retain their HTTP status.
     private void handleError(ResponseStatusException e,
-                             RedirectAttributes redirectAttributes) {
+            RedirectAttributes redirectAttributes) {
 
         int status = e.getStatusCode().value();
 
@@ -162,8 +162,8 @@ public class PackingController {
             message = "This item has already been claimed.";
         } else if (status == HttpStatus.BAD_REQUEST.value()) {
             message = e.getReason() != null
-                ? e.getReason()
-                : "Please check the item details.";
+                    ? e.getReason()
+                    : "Please check the item details.";
         } else {
             throw e;
         }

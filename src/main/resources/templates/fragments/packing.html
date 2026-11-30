@@ -14,36 +14,73 @@
     </div>
     <div class="row g-4">
         <div class="col-lg-5">
-            <div class="card planning-card p-4">
+            <form class="card planning-card p-4" method="post"
+                  th:action="@{/rooms/{roomId}/packing/add(roomId=${room.id})}">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
                 <fieldset>
                     <legend class="h5 mb-3">Add a packing item</legend>
                     <label class="form-label" for="packing-name">Item name</label>
-                    <input class="form-control mb-3" id="packing-name" name="name" type="text" placeholder="e.g. Water bottles" required>
+                    <input class="form-control mb-3" id="packing-name" name="name" type="text" maxlength="100" placeholder="e.g. Water bottles" required>
                     <label class="form-label" for="packing-quantity">Quantity</label>
-                    <input class="form-control mb-3" id="packing-quantity" name="quantity" type="number" min="1" step="1" value="1" required>
-                    <button class="btn btn-gray w-100" type="button" disabled>Add item</button>
+                    <input class="form-control mb-3" id="packing-quantity" name="quantity" type="number" min="1" max="2147483647" step="1" value="1" required>
+                    <button class="btn btn-gray w-100" type="submit">Add item</button>
                 </fieldset>
-            </div>
+            </form>
         </div>
         <div class="col-lg-7">
             <div class="card planning-card p-4">
                 <h3 class="h5">Items to bring</h3>
-                <article class="planning-item mt-3">
+                <div class="planning-empty text-center py-4 mt-3" th:if="${#lists.isEmpty(packingList)}">
+                    <p class="text-muted mb-0">No packing items yet. Add something your group needs to bring.</p>
+                </div>
+                <article class="planning-item mt-3" th:each="item : ${packingList}">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-                        <h4 class="h6 fw-semibold mb-1 text-break">Water bottles</h4>
-                        <span class="planning-status">Not packed</span>
+                        <h4 class="h6 fw-semibold mb-1 text-break" th:text="${item.name}">Item name</h4>
+                        <span class="planning-status" th:text="${item.packed ? 'Packed' : 'Not packed'}">Not packed</span>
                     </div>
                     <dl class="packing-details mb-3">
-                        <div><dt>Quantity</dt><dd>6</dd></div>
-                        <div><dt>Bringing it</dt><dd>Unclaimed</dd></div>
+                        <div><dt>Quantity</dt><dd th:text="${item.quantity}">1</dd></div>
+                        <div>
+                            <dt>Bringing it</dt>
+                            <dd>
+                                <span th:if="${item.claimedByUserId == null}">Unclaimed</span>
+                                <th:block th:if="${item.claimedByUserId != null}">
+                                    <th:block th:each="member : ${members}">
+                                        <span th:if="${member.id == item.claimedByUserId}" th:text="${member.displayName}">Member name</span>
+                                    </th:block>
+                                    <span th:unless="${#lists.contains(members.![id], item.claimedByUserId)}">Former member</span>
+                                </th:block>
+                            </dd>
+                        </div>
                     </dl>
 
                     <div class="planning-item-actions d-flex flex-wrap gap-2">
-                        <button class="btn btn-gray btn-sm" type="button">I'll bring this</button>
-                        <button class="btn btn-gray btn-sm" type="button" disabled>
-                            Mark packed
-                        </button>
-                        <button class="btn btn-outline-danger btn-sm" type="button">Delete</button>
+                        <form method="post" th:if="${item.claimedByUserId == null}"
+                              th:action="@{/rooms/{roomId}/packing/{itemId}/claim(roomId=${room.id},itemId=${item.id})}">
+                            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                            <button class="btn btn-gray btn-sm" type="submit">I'll bring this</button>
+                        </form>
+                        <th:block th:if="${item.claimedByUserId == session.user.id}">
+                            <form method="post" th:action="@{/rooms/{roomId}/packing/{itemId}/unclaim(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Unclaim</button>
+                            </form>
+                            <form method="post" th:unless="${item.packed}"
+                                  th:action="@{/rooms/{roomId}/packing/{itemId}/pack(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Mark packed</button>
+                            </form>
+                            <form method="post" th:if="${item.packed}"
+                                  th:action="@{/rooms/{roomId}/packing/{itemId}/unpack(roomId=${room.id},itemId=${item.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn btn-gray btn-sm" type="submit">Mark unpacked</button>
+                            </form>
+                        </th:block>
+                        <form method="post" th:if="${item.addedByUserId == session.user.id or room.ownerId == session.user.id}"
+                              th:action="@{/rooms/{roomId}/packing/{itemId}/delete(roomId=${room.id},itemId=${item.id})}">
+                            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+                        </form>
                     </div>
                 </article>
             </div>
