@@ -1,6 +1,12 @@
 package com.trippact.trippact.expense;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.AbstractMap;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.trippact.trippact.account.AccountService.UserView;
-import com.trippact.trippact.itinerary.ItineraryItem;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 
@@ -92,4 +97,71 @@ public class ExpenseService {
         Expense a = findInRoom(expenseId, roomId);
         expense.delete(a);
     }
+
+    public record Settlement(Long fromUserId, Long toUserId, BigDecimal amountCad) {}
+    public record SettlementView(String fromUser, String toUSer, BigDecimal amountCad){}
+
+    public List<Settlement> settlementsFor(Long roomId, UserView user){
+        requireMember(requireRoom(roomId), user);
+
+        List<Expense> expenses = expense.findByRoomId(roomId);
+        if (expenses.isEmpty() || expenses == null){
+            return List.of();
+        }
+
+        Map<Long,BigDecimal> balances = new TreeMap<>(); // positive = owed, negatif = owes 
+
+        for (Expense e : expenses){
+            
+            List<Long> participants = new ArrayList<>(new TreeSet<>(e.getParticipantsId()));
+            if(participants.isEmpty() || participants == null){
+                continue;
+            }
+
+            //calculate shares and round down to the cents so everybody happy
+            BigDecimal total = e.getCad_cost();
+            BigDecimal count = new BigDecimal(e.getSplit());
+            BigDecimal share = total.divide(count,2,RoundingMode.DOWN);
+            int leftoverCents = total.subtract(share.multiply(count)).movePointRight(2).intValueExact();
+            balances.merge(e.getPayerId(), total, BigDecimal::add);
+            
+            for(int i = 0; i < e.getSplit(); i++){
+                share  = i < leftoverCents ? share.add(new BigDecimal(0.01)) : share;
+                balances.merge(participants.get(i), share.negate(), BigDecimal::add );
+            }
+        }
+        
+        List<Map.Entry<Long,BigDecimal>> creditors = new ArrayList<>();
+        List<Map.Entry<Long,BigDecimal>> debtors = new ArrayList<>();   
+        for (Map.Entry<Long, BigDecimal> entry : balances.entrySet()) {
+            if (entry.getValue().signum() > 0) {
+                creditors.add(new AbstractMap.SimpleEntry<>(entry.getKey(), entry.getValue()));
+            } else if (entry.getValue().signum() < 0) {
+                debtors.add(new AbstractMap.SimpleEntry<>(entry.getKey(), entry.getValue().negate()));
+            }
+        }
+        creditors.sort((a, b) -> b.getValue().compareTo(a.getValue()));
+        debtors.sort((a, b) -> b.getValue().compareTo(a.getValue()));
+
+        List<Settlement> result = new ArrayList<>();
+        int c = 0;
+        int d = 0;
+        while (c < creditors.size() && d < debtors.size()) {
+            var creditor = creditors.get(c);
+            var debtor = debtors.get(d);
+            BigDecimal amount = creditor.getValue().min(debtor.getValue());
+
+            result.add(new Settlement(debtor.getKey(), creditor.getKey(), amount));
+
+            creditor.setValue(creditor.getValue().subtract(amount));
+            debtor.setValue(debtor.getValue().subtract(amount));
+            if (creditor.getValue().signum() == 0) c++;
+            if (debtor.getValue().signum() == 0) d++;
+        }
+        return result;
+    }
+    public List<Expense> findByRoomId(Long roomId){
+        return expense.findByRoomId(roomId);
+    }
+
 }

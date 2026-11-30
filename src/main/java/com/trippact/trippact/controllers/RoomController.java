@@ -2,6 +2,10 @@ package com.trippact.trippact.controllers;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -16,13 +20,15 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.trippact.trippact.account.AccountService.UserView;
+import com.trippact.trippact.account.AppUser;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.expense.ExpenseService;
+import com.trippact.trippact.expense.ExpenseService.SettlementView;
 import com.trippact.trippact.itinerary.ItineraryRepository;
+import com.trippact.trippact.models.PackingService;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
-import com.trippact.trippact.models.PackingService;
-
 
 import jakarta.servlet.http.HttpSession;
 @Controller
@@ -32,14 +38,16 @@ public class RoomController {
     private final ItineraryRepository itineraryRepo;
     private final VotingService votingService;
     private final PackingService packingService;
+    private final ExpenseService expenseService;
 
 
-    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService, PackingService packingService) {
+    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService, PackingService packingService, ExpenseService expenseService) {
         this.roomRepo = roomRepo;
         this.users = users;
         this.itineraryRepo = itineraryRepo;
         this.votingService = votingService;
         this.packingService = packingService;
+        this.expenseService = expenseService;
 
     }
 
@@ -86,6 +94,20 @@ public class RoomController {
         model.addAttribute("votes", votingService.summaryFor(id, user));
         model.addAttribute("itinerary", itineraryRepo.findByRoomIdOrderByScheduledAtAsc(id));
         model.addAttribute("packingList", packingService.getItems(id, user));
+        
+        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
+        Map<Long, String> names = new HashMap<>();
+        for (AppUser member : memberAccounts) {
+            names.put(member.getId(), member.getDisplayName());
+        }
+        model.addAttribute("expenses", expenseService.findByRoomId(id));
+        model.addAttribute("expenseSettlements", expenseService.settlementsFor(id, user).stream()
+                .map(s -> new SettlementView(
+                        names.getOrDefault(s.fromUserId(), "Former member"),
+                        names.getOrDefault(s.toUserId(), "Former member"),
+                        s.amountCad()))
+                .toList());
+
         return "room";
     }
 

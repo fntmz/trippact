@@ -33,6 +33,7 @@ public class Expense {
 
     private Long payerId;
     
+    
     @ElementCollection 
     private List<Long> participantsId;
 
@@ -112,5 +113,11 @@ public class Expense {
     public void setParticipantsId(List<Long> participantsId) {
         this.participantsId = participantsId;
     }
-
+    public String getDescription() {
+        return description;
+    }
+    public void setDescription(String description) {
+        this.description = description;
+    }
+    
 }
