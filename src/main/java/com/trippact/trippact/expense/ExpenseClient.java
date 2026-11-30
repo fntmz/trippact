@@ -17,6 +17,10 @@ public class ExpenseClient {
         if(response == null){
             throw new IllegalStateException("Empty response from Frankfurter API, bayern munich better");
         }
-        return response.rate();
+        BigDecimal yquefue = response.rate();
+        if(yquefue.compareTo(new BigDecimal(0))<0){
+            yquefue.negate();
+        }
+        return yquefue;
     }
 }
