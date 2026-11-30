@@ -1,25 +1,22 @@
 package com.trippact.trippact.controllers;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.trippact.trippact.expense.ExpenseService;
 import com.trippact.trippact.account.AccountService.UserView;
-
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-
-import java.util.Map;
-import java.util.List;
-import java.math.BigDecimal;
-
 import com.trippact.trippact.expense.ExpenseClient;
+import com.trippact.trippact.expense.ExpenseService;
 
 import jakarta.servlet.http.HttpSession;
-import org.springframework.web.bind.annotation.RequestBody;
 
 
 
@@ -36,7 +33,7 @@ public class ExpenseController{
     }
 
     @PostMapping("/add")
-    public String addExpense(@PathVariable Long roomId, @RequestParam Map<String,String> data,@RequestParam(required=false) List<Long> participantsId ,HttpSession session, RedirectAttributes redirectAttributes){
+    public String addExpense(@PathVariable Long roomId, @RequestParam Map<String,String> data,@RequestParam(required=false) List<Long> participantIds ,HttpSession session, RedirectAttributes redirectAttributes){
         var user = (UserView) session.getAttribute("user");
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -47,9 +44,9 @@ public class ExpenseController{
             String currency = data.get("currency");
             BigDecimal cad_cost = !"CAD".equals(currency) ? expenseClient.convertToCAD(currency, og_cost) : og_cost;
             Long payerId = Long.parseLong(data.get("payerId"));
-            int split = participantsId.isEmpty() ? 0 : participantsId.size();
+            int split = participantIds.isEmpty() ? 0 : participantIds.size();
 
-            expenseService.add(user, roomId, description, og_cost, currency, cad_cost, split, payerId, participantsId);
+            expenseService.add(user, roomId, description, og_cost, currency, cad_cost, split, payerId, participantIds);
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
