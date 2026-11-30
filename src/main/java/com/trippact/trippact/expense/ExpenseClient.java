@@ -23,4 +23,7 @@ public class ExpenseClient {
         }
         return yquefue;
     }
+    public BigDecimal convertToCAD(String currency, BigDecimal og_cost){
+        return og_cost.multiply(getRate(currency, "cad"));
+    }
 }
