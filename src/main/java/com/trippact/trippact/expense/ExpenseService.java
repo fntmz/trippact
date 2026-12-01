@@ -59,7 +59,7 @@ public class ExpenseService {
         return expense.findByRoomId(roomId);
     }
     public List<Long> getMemberIds(Room room, List<AppUser> members){
-        List<Long> ids = List.of();
+        List<Long> ids = new ArrayList<>();
         for(AppUser person : members){
             ids.add(person.getId());
         }
@@ -79,7 +79,9 @@ public class ExpenseService {
             }
         }
     }
-
+    public List<AppUser> getAppUserFromIdList(List<Long> userId){
+        return userRepo.findAllById(userId);
+    }
     @Transactional 
     public Expense add(UserView user, long roomId, String description, BigDecimal og_cost, String currency, BigDecimal cad_cost, Long payerId, List<Long> membersId){
         requireMember(requireRoom(roomId), user);
@@ -116,12 +118,14 @@ public class ExpenseService {
         }else {
             throw new IllegalArgumentException("Enter a cost brochacho");
         }
-        if(membersId.isEmpty() || membersId == null){
+        if(membersId == null || membersId.isEmpty() ){
             throw new IllegalArgumentException("Someone has to pay for this");
         }
         int split = membersId.size();
         String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
-        return expense.save(new Expense(roomId, cleanDescription, currency, og_cost, cad_cost, split, payerId, membersId));
+        Expense e = new Expense(roomId, cleanDescription, currency, og_cost, cad_cost, split, payerId, membersId);
+        requireParticipantsInRoom(found, getAppUserFromIdList(membersId) , e);
+        return expense.save(e);
     }
     @Transactional
     public void delete(Long roomId, Long expenseId, UserView user) {

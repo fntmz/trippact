@@ -32,7 +32,7 @@ public class ExpenseController{
         this.expenseClient = expenseClient;
     }
 
-    @PostMapping("/add")
+    @PostMapping("/add") //plz speed i need this
     public String addExpense(@PathVariable Long roomId, @RequestParam Map<String,String> data,@RequestParam(required=false) List<Long> participantIds ,HttpSession session, RedirectAttributes redirectAttributes){
         var user = (UserView) session.getAttribute("user");
         if (user == null) {
@@ -40,19 +40,30 @@ public class ExpenseController{
         }
         try {
             String description = data.get("description");
-            BigDecimal og_cost = new BigDecimal(data.get("amount"));
+            BigDecimal og_cost = parseCost(data.get("amount"));
             String currency = data.get("currency");
             BigDecimal cad_cost = !"CAD".equals(currency) ? expenseClient.convertToCAD(currency, og_cost) : og_cost;
             Long payerId = Long.parseLong(data.get("payerId"));
             
 
             expenseService.add(user, roomId, description, og_cost, currency, cad_cost, payerId, participantIds);
+            redirectAttributes.addFlashAttribute("expenseSuccess", "Expense added.");
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/rooms/" + roomId + "#expenses-panel";
     }
     
+    private static BigDecimal parseCost(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(value.strip());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Enter a valid cost, like 25.50.");
+        }
+    }
     
 
     
