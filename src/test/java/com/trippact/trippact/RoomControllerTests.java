@@ -1,5 +1,6 @@
 package com.trippact.trippact;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,6 +39,10 @@ import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.AppUser;
 import com.trippact.trippact.account.UserRepository;
 import com.trippact.trippact.controllers.RoomController;
+import com.trippact.trippact.controllers.RoomController.ExpenseRow;
+import com.trippact.trippact.controllers.RoomController.SettlementRow;
+import com.trippact.trippact.expense.Expense;
+import com.trippact.trippact.expense.ExpenseRepository;
 import com.trippact.trippact.expense.ExpenseService;
 import com.trippact.trippact.itinerary.ItineraryItem;
 import com.trippact.trippact.itinerary.ItineraryRepository;
@@ -65,10 +71,12 @@ class RoomControllerTests {
     private ItineraryRepository itineraryRepo;
     @Mock
     private VotingService votingService;
-    @Mock 
+    @Mock
     private PackingService packingService;
-    @Mock 
+    @Mock
     private ExpenseService expenseService;
+    @Mock
+    private ExpenseRepository expenseRepo;
 
     private MockMvc mvc;
 
@@ -79,7 +87,8 @@ class RoomControllerTests {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders
-                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService, packingService, expenseService))
+                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService, packingService,
+                        expenseService, expenseRepo))
                 .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/views/", ".jsp"))
                 .build();
     }
@@ -108,6 +117,17 @@ class RoomControllerTests {
 
     private void noRoom() {
         when(roomRepo.findById(ROOM_ID)).thenReturn(Optional.empty());
+    }
+
+    private static AppUser account(long id, String displayName, String email) {
+        AppUser account = new AppUser(displayName, email, "hash", AccountRole.USER);
+        ReflectionTestUtils.setField(account, "id", id);
+        return account;
+    }
+
+    private static Expense expense(String description, String currency, String amount, String amountCad, long payerId) {
+        return new Expense(ROOM_ID, description, currency, new BigDecimal(amount), new BigDecimal(amountCad),
+                2, payerId, List.of(OWNER_ID, GUEST_ID));
     }
 
     @Nested
@@ -238,10 +258,53 @@ class RoomControllerTests {
                     .andExpect(model().attribute("room", room))
                     .andExpect(model().attribute("members", memberAccounts))
                     .andExpect(model().attribute("itinerary", items))
+                    // a room with no expenses gets empty lists, not "unavailable"
+                    .andExpect(model().attribute("expenses", List.of()))
+                    .andExpect(model().attribute("expenseSettlements", List.of()))
                     .andReturn();
 
             verify(votingService).summaryFor(ROOM_ID, guest);
             assertThat(result.getModelAndView().getModel()).containsKey("votes");
+        }
+
+        @Test
+        void expensesAndBalances() throws Exception {
+            // expenses and balances should show member names instead of user ids
+            Room room = existingRoom();
+            when(users.findByEmailIn(room.getMembers())).thenReturn(List.of(
+                    account(OWNER_ID, "Olivia", OWNER_EMAIL),
+                    account(GUEST_ID, "Gabe", GUEST_EMAIL)));
+            when(expenseService.listForRoom(ROOM_ID, guest)).thenReturn(List.of(
+                    expense("Dinner", "CAD", "40.00", "40.00", OWNER_ID),
+                    expense("Museum", "USD", "10.00", "13.91", GUEST_ID)));
+            when(expenseService.settlementsFor(ROOM_ID, guest)).thenReturn(List.of(
+                    new ExpenseService.Settlement(GUEST_ID, OWNER_ID, new BigDecimal("13.05"))));
+
+            mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", guest))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("expenses", List.of(
+                            new ExpenseRow("Dinner", "Olivia", "CAD", new BigDecimal("40.00"), new BigDecimal("40.00")),
+                            new ExpenseRow("Museum", "Gabe", "USD", new BigDecimal("10.00"), new BigDecimal("13.91")))))
+                    .andExpect(model().attribute("expenseSettlements", List.of(
+                            new SettlementRow("Gabe", "Olivia", new BigDecimal("13.05")))));
+        }
+
+        @Test
+        void formerMemberInExpensesAndBalances() throws Exception {
+            // someone who paid or owes money and then left the room should not break the page
+            Room room = existingRoom();
+            when(users.findByEmailIn(room.getMembers())).thenReturn(List.of(account(OWNER_ID, "Olivia", OWNER_EMAIL)));
+            when(expenseService.listForRoom(ROOM_ID, owner)).thenReturn(List.of(
+                    expense("Taxi", "CAD", "30.00", "30.00", STRANGER_ID)));
+            when(expenseService.settlementsFor(ROOM_ID, owner)).thenReturn(List.of(
+                    new ExpenseService.Settlement(OWNER_ID, STRANGER_ID, new BigDecimal("15.00"))));
+
+            mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", owner))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("expenses", List.of(
+                            new ExpenseRow("Taxi", "Former member", "CAD", new BigDecimal("30.00"), new BigDecimal("30.00")))))
+                    .andExpect(model().attribute("expenseSettlements", List.of(
+                            new SettlementRow("Olivia", "Former member", new BigDecimal("15.00")))));
         }
 
         @Test
@@ -263,7 +326,7 @@ class RoomControllerTests {
                     .andExpect(status().isForbidden());
 
             verify(users, never()).findByEmailIn(any());
-            verifyNoInteractions(votingService, itineraryRepo);
+            verifyNoInteractions(votingService, itineraryRepo, expenseService);
         }
 
         @Test
@@ -273,7 +336,7 @@ class RoomControllerTests {
             mvc.perform(get("/rooms/{id}", ROOM_ID).sessionAttr("user", owner))
                     .andExpect(status().isNotFound());
 
-            verifyNoInteractions(votingService, itineraryRepo);
+            verifyNoInteractions(votingService, itineraryRepo, expenseService);
         }
     }
 
@@ -437,12 +500,18 @@ class RoomControllerTests {
     class DeleteRoom {
 
         @Test
-        void ownerDeletesRoom() throws Exception {
+        void ownerDeletesRoomAndExpenses() throws Exception {
+            // deleting a room should also delete its expenses
             existingRoom();
+            List<Expense> expenses = List.of(
+                    expense("Dinner", "CAD", "40.00", "40.00", OWNER_ID),
+                    expense("Museum", "USD", "10.00", "13.91", GUEST_ID));
+            when(expenseRepo.findByRoomId(ROOM_ID)).thenReturn(expenses);
 
             mvc.perform(post("/rooms/{id}/delete", ROOM_ID).sessionAttr("user", owner))
                     .andExpect(redirectedUrl("/dashboard"));
 
+            verify(expenseRepo).deleteAll(expenses);
             verify(roomRepo).deleteById(ROOM_ID);
         }
 
@@ -454,6 +523,7 @@ class RoomControllerTests {
                     .andExpect(status().isForbidden());
 
             verify(roomRepo, never()).deleteById(any());
+            verifyNoInteractions(expenseRepo);
         }
 
         @Test
@@ -464,6 +534,7 @@ class RoomControllerTests {
                     .andExpect(status().isNotFound());
 
             verify(roomRepo, never()).deleteById(any());
+            verifyNoInteractions(expenseRepo);
         }
     }
 }
