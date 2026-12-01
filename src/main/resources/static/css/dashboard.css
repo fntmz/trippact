@@ -161,6 +161,11 @@ a {
     margin: 0 auto;
 }
 
+.standalone-planning-preview [th\:each],
+.standalone-planning-preview [th\:text]:empty {
+    display: none;
+}
+
 .planning-heading h2 {
     font-size: clamp(24px, 3vw, 30px);
     font-weight: 600;
@@ -181,6 +186,19 @@ a {
     min-width: 0;
     padding: 12px 14px;
     border-radius: 8px;
+}
+
+.planning-card .form-select {
+    min-width: 0;
+    padding: 12px 36px 12px 14px;
+    border: 0;
+    border-radius: 8px;
+    background-color: #e8e6eb;
+    color: #000;
+}
+
+.planning-card .form-select:focus {
+    box-shadow: 0 0 0 3px #5282e940;
 }
 
 .planning-card textarea {
