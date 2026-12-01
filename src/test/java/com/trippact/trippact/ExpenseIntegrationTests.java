@@ -40,7 +40,7 @@ import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @Transactional
-class ExpenseIntegrationTests {
+class ExpenseIntegrationTests extends DatabaseTestSupport{
 
     @Autowired
     private ExpenseService expenseService;
