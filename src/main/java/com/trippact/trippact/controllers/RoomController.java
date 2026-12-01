@@ -3,11 +3,9 @@ package com.trippact.trippact.controllers;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -88,19 +86,20 @@ public class RoomController {
     public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
+        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
         model.addAttribute("room", room);
-        model.addAttribute("members", users.findByEmailIn(room.getMembers()));
+        model.addAttribute("members", memberAccounts);
         model.addAttribute("votes", votingService.summaryFor(id, user));
         model.addAttribute("itinerary", itineraryRepo.findByRoomIdOrderByScheduledAtAsc(id));
         model.addAttribute("packingList", packingService.getItems(id, user));
         
-        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
+        
         Map<Long, String> names = new HashMap<>();
         for (AppUser member : memberAccounts) {
             names.put(member.getId(), member.getDisplayName());
         }
-        model.addAttribute("expenses", expenseService.findByRoomId(id));
+        model.addAttribute("expenses", expenseService.expenseViewsFor(id, user, names));
         model.addAttribute("expenseSettlements", expenseService.settlementsFor(id, user).stream()
                 .map(s -> new SettlementView(
                         names.getOrDefault(s.fromUserId(), "Former member"),

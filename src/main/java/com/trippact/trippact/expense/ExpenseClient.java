@@ -14,7 +14,7 @@ public class ExpenseClient {
     }
     public BigDecimal getRate(String base, String quote){
         ExchangeRate response = expenseClient.get().uri("/rate/{base}/{quote}", base, quote).retrieve().body(ExchangeRate.class);
-        if(response == null){
+        if(response.rate() == null){
             throw new IllegalStateException("Empty response from Frankfurter API, bayern munich better");
         }
         BigDecimal yquefue = response.rate();

@@ -3,6 +3,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -14,18 +15,27 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.trippact.trippact.account.AccountService.UserView;
+import com.trippact.trippact.account.AppUser;
+import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.expense.ExpenseService.ExpenseView;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
-
 @Service 
 @Transactional(readOnly = true)
 public class ExpenseService {
     private final ExpenseRepository expense;
     private final RoomRepository room;
+    private final UserRepository userRepo;
 
-    public ExpenseService(ExpenseRepository expense, RoomRepository room){
+    public record ExpenseView(Long id, String description, String payerName, String currency,
+                              BigDecimal amount, BigDecimal amountCad) {}
+    public record Settlement(Long fromUserId, Long toUserId, BigDecimal amountCad) {}
+    public record SettlementView(String fromName, String toName, BigDecimal amountCad){}
+
+    public ExpenseService(ExpenseRepository expense, RoomRepository room, UserRepository user){
         this.expense = expense;
         this.room = room;
+        this.userRepo = user;
     }
     private Room requireRoom(Long roomId) {
         return room.findById(roomId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -48,10 +58,32 @@ public class ExpenseService {
         requireMember(requireRoom(roomId), user);
         return expense.findByRoomId(roomId);
     }
+    public List<Long> getMemberIds(Room room, List<AppUser> members){
+        List<Long> ids = List.of();
+        for(AppUser person : members){
+            ids.add(person.getId());
+        }
+        return ids;
+    }
+    public List<String> getMemberNames(Room room, List<AppUser> members){
+        List<String> names = List.of();
+        for(AppUser person : members){
+            names.add(person.getDisplayName());
+        }
+        return names;
+    }
+    public void requireParticipantsInRoom(Room room, List<AppUser> members, Expense expense){
+        for (Long person : expense.getParticipantsId()){
+            if(!getMemberIds(room, members).contains(person)){
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            }
+        }
+    }
 
     @Transactional 
-    public Expense add(UserView user, long roomId, String description, BigDecimal og_cost, String currency, BigDecimal cad_cost, int split, Long payerId, List<Long> membersId){
+    public Expense add(UserView user, long roomId, String description, BigDecimal og_cost, String currency, BigDecimal cad_cost, Long payerId, List<Long> membersId){
         requireMember(requireRoom(roomId), user);
+        Room found = requireRoom(roomId);
         if (currency == null || currency.isBlank()){
             throw new IllegalArgumentException("Currency must not be blank");
         }
@@ -84,10 +116,10 @@ public class ExpenseService {
         }else {
             throw new IllegalArgumentException("Enter a cost brochacho");
         }
-        if (split < 0){
+        if(membersId.isEmpty() || membersId == null){
             throw new IllegalArgumentException("Someone has to pay for this");
         }
-        
+        int split = membersId.size();
         String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
         return expense.save(new Expense(roomId, cleanDescription, currency, og_cost, cad_cost, split, payerId, membersId));
     }
@@ -98,17 +130,16 @@ public class ExpenseService {
         expense.delete(a);
     }
 
-    public record Settlement(Long fromUserId, Long toUserId, BigDecimal amountCad) {}
-    public record SettlementView(String fromUser, String toUSer, BigDecimal amountCad){}
+    
 
     public List<Settlement> settlementsFor(Long roomId, UserView user){
         requireMember(requireRoom(roomId), user);
-
+        Room found = requireRoom(roomId);
         List<Expense> expenses = expense.findByRoomId(roomId);
         if (expenses.isEmpty() || expenses == null){
             return List.of();
         }
-
+        
         Map<Long,BigDecimal> balances = new TreeMap<>(); // positive = owed, negatif = owes 
 
         for (Expense e : expenses){
@@ -117,18 +148,20 @@ public class ExpenseService {
             if(participants.isEmpty() || participants == null){
                 continue;
             }
-
+            requireParticipantsInRoom(found,userRepo.findByEmailIn(found.getMembers()),e);
             //calculate shares and round down to the cents so everybody happy
             BigDecimal total = e.getCad_cost();
-            BigDecimal count = new BigDecimal(e.getSplit());
-            BigDecimal share = total.divide(count,2,RoundingMode.DOWN);
-            int leftoverCents = total.subtract(share.multiply(count)).movePointRight(2).intValueExact();
+            BigDecimal count = new BigDecimal(participants.size());
+            BigDecimal baseShare = total.divide(count,2,RoundingMode.DOWN);
+            int leftoverCents = total.subtract(baseShare.multiply(count)).movePointRight(2).intValueExact();
             balances.merge(e.getPayerId(), total, BigDecimal::add);
             
-            for(int i = 0; i < e.getSplit(); i++){
-                share  = i < leftoverCents ? share.add(new BigDecimal(0.01)) : share;
-                balances.merge(participants.get(i), share.negate(), BigDecimal::add );
-            }
+            for (int i = 0; i < participants.size(); i++) {
+            BigDecimal share = i < leftoverCents
+                    ? baseShare.add(new BigDecimal("0.01"))
+                    : baseShare;
+            balances.merge(participants.get(i), share.negate(), BigDecimal::add);
+}
         }
         
         List<Map.Entry<Long,BigDecimal>> creditors = new ArrayList<>();
@@ -162,6 +195,16 @@ public class ExpenseService {
     }
     public List<Expense> findByRoomId(Long roomId){
         return expense.findByRoomId(roomId);
+    }
+    public List<ExpenseView> expenseViewsFor(Long roomId, UserView user, Map<Long, String> names) {
+        requireMember(requireRoom(roomId), user);
+
+        return expense.findByRoomId(roomId).stream()
+                .sorted(Comparator.comparingLong(Expense::getId).reversed())
+                .map(e -> new ExpenseView(e.getId(), e.getDescription(),
+                        names.getOrDefault(e.getPayerId(), "Former member"),
+                        e.getOg_currency(), e.getOg_cost(), e.getCad_cost()))
+                .toList();
     }
 
 }

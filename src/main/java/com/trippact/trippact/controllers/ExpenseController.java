@@ -44,13 +44,13 @@ public class ExpenseController{
             String currency = data.get("currency");
             BigDecimal cad_cost = !"CAD".equals(currency) ? expenseClient.convertToCAD(currency, og_cost) : og_cost;
             Long payerId = Long.parseLong(data.get("payerId"));
-            int split = participantIds.isEmpty() ? 0 : participantIds.size();
+            
 
-            expenseService.add(user, roomId, description, og_cost, currency, cad_cost, split, payerId, participantIds);
+            expenseService.add(user, roomId, description, og_cost, currency, cad_cost, payerId, participantIds);
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/rooms/" + roomId + "#expense-panel";
+        return "redirect:/rooms/" + roomId + "#expenses-panel";
     }
     
     
