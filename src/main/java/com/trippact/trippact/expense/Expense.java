@@ -19,6 +19,7 @@ public class Expense {
 
     private long roomId;
 
+    @Column(name = "description", length = 1000)
     private String description;
 
     private String og_currency;

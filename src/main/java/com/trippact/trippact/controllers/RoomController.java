@@ -25,11 +25,10 @@ import com.trippact.trippact.account.UserRepository;
 import com.trippact.trippact.expense.ExpenseRepository;
 import com.trippact.trippact.expense.ExpenseService;
 import com.trippact.trippact.itinerary.ItineraryRepository;
+import com.trippact.trippact.models.PackingService;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
-import com.trippact.trippact.models.PackingService;
-
 
 import jakarta.servlet.http.HttpSession;
 @Controller

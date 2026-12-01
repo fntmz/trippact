@@ -21,6 +21,7 @@ import jakarta.servlet.http.HttpSession;
 
 
 
+
 @Controller 
 @RequestMapping ("/rooms/{roomId}/expenses")
 public class ExpenseController{
@@ -64,6 +65,15 @@ public class ExpenseController{
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/rooms/" + roomId + "#expenses-panel";
+    }
+    @PostMapping("/{expenseId}/delete")
+    public String deleteExpense(@PathVariable Long roomId,@PathVariable Long expenseId, HttpSession session, RedirectAttributes redirectAttributes) {
+        var user = (UserView) session.getAttribute("user");
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        expenseService.delete(roomId, expenseId, user);
         return "redirect:/rooms/" + roomId + "#expenses-panel";
     }
     
