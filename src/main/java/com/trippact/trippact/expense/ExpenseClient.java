@@ -14,7 +14,7 @@ public class ExpenseClient {
     }
     public BigDecimal getRate(String base, String quote){
         ExchangeRate response = expenseClient.get().uri("/rate/{base}/{quote}", base, quote).retrieve().body(ExchangeRate.class);
-        if(response == null){
+        if(response == null || response.rate() == null){
             throw new IllegalStateException("Empty response from Frankfurter API, bayern munich better");
         }
         BigDecimal yquefue = response.rate();
@@ -22,5 +22,8 @@ public class ExpenseClient {
             yquefue.negate();
         }
         return yquefue;
+    }
+    public BigDecimal convertToCAD(String currency, BigDecimal og_cost){
+        return og_cost.multiply(getRate(currency, "cad"));
     }
 }
