@@ -24,3 +24,17 @@ function showRoomPanel() {
 
 showRoomPanel();
 window.addEventListener('hashchange', showRoomPanel);
+
+const expenseForm = document.querySelector('[data-expense-form]');
+const expenseParticipants = expenseForm?.querySelector('input[name="participantIds"]');
+
+if (expenseParticipants) {
+    expenseForm.addEventListener('change', () => expenseParticipants.setCustomValidity(''));
+    expenseForm.addEventListener('submit', event => {
+        if (!expenseForm.querySelector('input[name="participantIds"]:checked')) {
+            event.preventDefault();
+            expenseParticipants.setCustomValidity('Select at least one person to split the expense with.');
+            expenseParticipants.reportValidity();
+        }
+    });
+}

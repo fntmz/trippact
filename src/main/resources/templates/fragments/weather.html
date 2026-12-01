@@ -4,60 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Destination Weather | TripPact</title>
-    <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css" th:href="@{/css/vendor/bootstrap.min.css}">
-    <link rel="stylesheet" href="../../static/css/dashboard.css" th:href="@{/css/dashboard.css}">
+    <link rel="stylesheet" href="../../static/css/vendor/bootstrap.min.css">
+    <link rel="stylesheet" href="../../static/css/dashboard.css">
 </head>
-<body class="planning-preview weather-preview">
-<p class="preview-note text-muted small">Weather mockup | Sample data</p>
-<div class="planning-content" th:fragment="weather">
+<body class="planning-preview standalone-planning-preview">
+<div class="planning-content" th:fragment="weather"
+     th:attr="data-weather-url=@{/rooms/{roomId}/weather(roomId=${room.id})}">
     <div class="planning-heading mb-4">
         <h2 id="weather-heading" class="h4">Weather</h2>
     </div>
     <div class="row g-4">
         <div class="col-lg-7">
             <section class="card planning-card p-4" aria-labelledby="forecast-heading">
-                <h3 id="forecast-heading" class="h5">Destination forecast</h3>
-                <p class="text-muted mb-3" th:text="${room.destination}">Vancouver</p>
-                <p class="d-none" th:unless="${#strings.isEmpty(weatherError)}"
-                   th:class="'alert alert-danger mb-0'" role="alert" th:text="${weatherError}"></p>
-                <p class="d-none" th:if="${#strings.isEmpty(weatherError) and #lists.isEmpty(weatherForecast)}"
-                   th:class="'planning-empty text-center text-muted py-4 mb-0'">Forecast unavailable.</p>
-                <ul class="list-unstyled d-grid gap-3 mb-0" th:unless="${#lists.isEmpty(weatherForecast)}">
-                    <li class="planning-item d-flex flex-wrap align-items-center justify-content-between gap-2"
-                        th:each="day : ${weatherForecast}">
+                <h3 id="forecast-heading" class="h5">Destination Forecast</h3>
+                <p class="text-muted mb-3" th:text="${room.destination}"></p>
+                <p class="planning-empty text-center text-muted py-4 mb-0"
+                   data-weather-status role="status">Open the Weather tab in a trip room to load its forecast</p>
+                <ul class="list-unstyled gap-3 mb-0" data-weather-forecast hidden></ul>
+                <template data-weather-day>
+                    <li class="planning-item d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
-                            <p class="fw-semibold mb-0" th:text="${day.label}">Monday</p>
-                            <p class="text-muted small mb-0" th:text="${day.condition}">Rain</p>
+                            <p class="fw-semibold mb-0"><time></time></p>
+                            <p class="text-muted small mb-0" data-weather-condition></p>
                         </div>
                         <p class="ms-auto mb-0 text-end">
-                            <span class="fw-semibold text-nowrap" th:text="|High ${day.highC} °C|">High 9 °C</span>
-                            <span class="text-muted ms-2 text-nowrap" th:text="|Low ${day.lowC} °C|">Low 5 °C</span>
+                            <span class="fw-semibold text-nowrap" data-weather-high></span>
+                            <span class="text-muted ms-2 text-nowrap" data-weather-low></span>
                         </p>
                     </li>
-                    <li class="planning-item d-flex flex-wrap align-items-center justify-content-between gap-2"
-                        th:remove="all">
-                        <div>
-                            <p class="fw-semibold mb-0">Tuesday</p>
-                            <p class="text-muted small mb-0">Cloudy</p>
-                        </div>
-                        <p class="ms-auto mb-0 text-end">
-                            <span class="fw-semibold text-nowrap">High 8 °C</span>
-                            <span class="text-muted ms-2 text-nowrap">Low 4 °C</span>
-                        </p>
-                    </li>
-                </ul>
+                </template>
             </section>
         </div>
         <div class="col-lg-5">
             <section class="card planning-card p-4" aria-labelledby="weather-packing-heading">
                 <h3 id="weather-packing-heading" class="h5 mb-3">Packing suggestions</h3>
-                <p class="d-none" th:if="${#lists.isEmpty(weatherPackingSuggestions)}"
-                   th:class="'planning-empty text-center text-muted py-4 mb-0'"
-                   th:text="${#lists.isEmpty(weatherForecast) ? 'Suggestions are unavailable.' : 'No weather-based suggestions.'}">No weather-based suggestions.</p>
-                <ul class="list-unstyled d-grid gap-2 mb-0" th:unless="${#lists.isEmpty(weatherPackingSuggestions)}">
-                    <li class="planning-item" th:each="item : ${weatherPackingSuggestions}"
-                        th:text="${item}">Rain jacket</li>
-                </ul>
+                <p class="planning-empty text-center text-muted py-4 mb-0"
+                   data-weather-packing-status>Suggestions will appear with the forecast</p>
+                <ul class="list-unstyled gap-2 mb-0" data-weather-packing hidden></ul>
             </section>
         </div>
     </div>
