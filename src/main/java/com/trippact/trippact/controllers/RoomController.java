@@ -1,5 +1,6 @@
 package com.trippact.trippact.controllers;
 
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +10,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +33,14 @@ import com.trippact.trippact.voting.VotingService;
 import jakarta.servlet.http.HttpSession;
 @Controller
 public class RoomController {
+    // Shown when an expense or balance points at someone who has since left the room.
+    private static final String FORMER_MEMBER = "Former member";
+
+    // Rows for the expenses tab, shaped to match fragments/expenses.html.
+    public record ExpenseRow(String description, String payerName, String currency,
+                             BigDecimal amount, BigDecimal amountCad) {}
+    public record SettlementRow(String fromName, String toName, BigDecimal amountCad) {}
+
     private final RoomRepository roomRepo;
     private final UserRepository users;
     private final ItineraryRepository itineraryRepo;
@@ -88,6 +98,11 @@ public class RoomController {
         Room room = requireRoom(id);
         List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
+        List<AppUser> members = users.findByEmailIn(room.getMembers());
+        Map<Long, String> memberNames = new HashMap<>();
+        for (AppUser member : members) {
+            memberNames.put(member.getId(), member.getDisplayName());
+        }
         model.addAttribute("room", room);
         model.addAttribute("members", memberAccounts);
         model.addAttribute("votes", votingService.summaryFor(id, user));
@@ -151,12 +166,19 @@ public class RoomController {
         roomRepo.save(room);
         return "redirect:/dashboard";
     }
-    //deleting a room
+    //deleting a room along with its expenses
     @PostMapping("/rooms/{id}/delete")
+    @Transactional
     public String deleteRoom(@PathVariable("id") Long id, HttpSession session) {
         Room room = requireOwner(id, (UserView) session.getAttribute("user"));
+        expenseRepo.deleteAll(expenseRepo.findByRoomId(room.getId()));
         roomRepo.deleteById(room.getId());
         return "redirect:/dashboard";
+    }
+
+    private static String nameOf(Long userId, Map<Long, String> memberNames) {
+        String name = memberNames.get(userId);
+        return name != null ? name : FORMER_MEMBER;
     }
 
     private boolean isMember(Room room, UserView user) {

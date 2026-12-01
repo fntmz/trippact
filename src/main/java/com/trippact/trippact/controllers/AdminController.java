@@ -3,11 +3,13 @@ package com.trippact.trippact.controllers;
 import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.expense.ExpenseRepository;
 import com.trippact.trippact.models.RoomRepository;
 
 import jakarta.servlet.http.HttpSession;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,11 +21,14 @@ public class AdminController {
 
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
+    private final ExpenseRepository expenseRepository;
 
     public AdminController(UserRepository userRepository,
-                           RoomRepository roomRepository) {
+                           RoomRepository roomRepository,
+                           ExpenseRepository expenseRepository) {
         this.userRepository = userRepository;
         this.roomRepository = roomRepository;
+        this.expenseRepository = expenseRepository;
     }
 
     @GetMapping("/admin")
@@ -47,6 +52,7 @@ public class AdminController {
     }
 
     @PostMapping("/admin/rooms/{id}/delete")
+    @Transactional
     public String deleteRoom(
             @PathVariable Long id,
             HttpSession session,
@@ -69,6 +75,7 @@ public class AdminController {
             return "redirect:/admin";
         }
 
+        expenseRepository.deleteAll(expenseRepository.findByRoomId(id));
         roomRepository.deleteById(id);
 
         redirectAttributes.addFlashAttribute(
