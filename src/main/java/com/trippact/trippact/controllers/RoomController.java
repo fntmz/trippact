@@ -22,13 +22,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.AppUser;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.expense.ExpenseRepository;
 import com.trippact.trippact.expense.ExpenseService;
-import com.trippact.trippact.expense.ExpenseService.SettlementView;
 import com.trippact.trippact.itinerary.ItineraryRepository;
-import com.trippact.trippact.models.PackingService;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
+import com.trippact.trippact.models.PackingService;
+
 
 import jakarta.servlet.http.HttpSession;
 @Controller
@@ -47,15 +48,18 @@ public class RoomController {
     private final VotingService votingService;
     private final PackingService packingService;
     private final ExpenseService expenseService;
+    private final ExpenseRepository expenseRepo;
 
 
-    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService, PackingService packingService, ExpenseService expenseService) {
+    public RoomController(RoomRepository roomRepo, UserRepository users, ItineraryRepository itineraryRepo, VotingService votingService, PackingService packingService,
+                          ExpenseService expenseService, ExpenseRepository expenseRepo) {
         this.roomRepo = roomRepo;
         this.users = users;
         this.itineraryRepo = itineraryRepo;
         this.votingService = votingService;
         this.packingService = packingService;
         this.expenseService = expenseService;
+        this.expenseRepo = expenseRepo;
 
     }
 
@@ -96,7 +100,6 @@ public class RoomController {
     public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
-        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
         List<AppUser> members = users.findByEmailIn(room.getMembers());
         Map<Long, String> memberNames = new HashMap<>();
@@ -104,24 +107,24 @@ public class RoomController {
             memberNames.put(member.getId(), member.getDisplayName());
         }
         model.addAttribute("room", room);
-        model.addAttribute("members", memberAccounts);
+        model.addAttribute("members", members);
         model.addAttribute("votes", votingService.summaryFor(id, user));
         model.addAttribute("itinerary", itineraryRepo.findByRoomIdOrderByScheduledAtAsc(id));
         model.addAttribute("packingList", packingService.getItems(id, user));
-        
-        
-        Map<Long, String> names = new HashMap<>();
-        for (AppUser member : memberAccounts) {
-            names.put(member.getId(), member.getDisplayName());
-        }
-        model.addAttribute("expenses", expenseService.expenseViewsFor(id, user, names));
-        model.addAttribute("expenseSettlements", expenseService.settlementsFor(id, user).stream()
-                .map(s -> new SettlementView(
-                        names.getOrDefault(s.fromUserId(), "Former member"),
-                        names.getOrDefault(s.toUserId(), "Former member"),
-                        s.amountCad()))
+        model.addAttribute("expenses", expenseService.listForRoom(id, user).stream()
+                .map(expense -> new ExpenseRow(
+                        expense.getDescription(),
+                        nameOf(expense.getPayerId(), memberNames),
+                        expense.getOg_currency(),
+                        expense.getOg_cost(),
+                        expense.getCad_cost()))
                 .toList());
-
+        model.addAttribute("expenseSettlements", expenseService.settlementsFor(id, user).stream()
+                .map(settlement -> new SettlementRow(
+                        nameOf(settlement.fromUserId(), memberNames),
+                        nameOf(settlement.toUserId(), memberNames),
+                        settlement.amountCad()))
+                .toList());
         return "room";
     }
 
