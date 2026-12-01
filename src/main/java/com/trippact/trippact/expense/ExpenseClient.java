@@ -1,5 +1,6 @@
 package com.trippact.trippact.expense;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -24,6 +25,6 @@ public class ExpenseClient {
         return yquefue;
     }
     public BigDecimal convertToCAD(String currency, BigDecimal og_cost){
-        return og_cost.multiply(getRate(currency, "cad"));
+        return og_cost.multiply(getRate(currency, "cad")).setScale(2,RoundingMode.HALF_UP);
     }
 }

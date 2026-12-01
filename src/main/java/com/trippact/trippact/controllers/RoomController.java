@@ -86,8 +86,9 @@ public class RoomController {
     public String getRoom(@PathVariable("id") Long id, Model model, HttpSession session) {
         var user = (UserView) session.getAttribute("user");
         Room room = requireRoom(id);
-        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
+        
         if (!isMember(room, user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN); 
+        List<AppUser> memberAccounts = users.findByEmailIn(room.getMembers());
         model.addAttribute("room", room);
         model.addAttribute("members", memberAccounts);
         model.addAttribute("votes", votingService.summaryFor(id, user));

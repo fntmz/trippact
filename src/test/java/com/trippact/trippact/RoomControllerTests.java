@@ -1,13 +1,27 @@
 package com.trippact.trippact;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import org.mockito.Mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -15,35 +29,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 
-import com.trippact.trippact.controllers.RoomController;
 import com.trippact.trippact.account.AccountRole;
 import com.trippact.trippact.account.AccountService.UserView;
 import com.trippact.trippact.account.AppUser;
 import com.trippact.trippact.account.UserRepository;
+import com.trippact.trippact.controllers.RoomController;
+import com.trippact.trippact.expense.ExpenseService;
 import com.trippact.trippact.itinerary.ItineraryItem;
 import com.trippact.trippact.itinerary.ItineraryRepository;
+import com.trippact.trippact.models.PackingService;
 import com.trippact.trippact.models.Room;
 import com.trippact.trippact.models.RoomRepository;
 import com.trippact.trippact.voting.VotingService;
-import com.trippact.trippact.models.PackingService;
 
 @ExtendWith(MockitoExtension.class)
 class RoomControllerTests {
@@ -67,6 +67,8 @@ class RoomControllerTests {
     private VotingService votingService;
     @Mock 
     private PackingService packingService;
+    @Mock 
+    private ExpenseService expenseService;
 
     private MockMvc mvc;
 
@@ -77,7 +79,7 @@ class RoomControllerTests {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders
-                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService, packingService))
+                .standaloneSetup(new RoomController(roomRepo, users, itineraryRepo, votingService, packingService, expenseService))
                 .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/views/", ".jsp"))
                 .build();
     }

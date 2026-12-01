@@ -4,8 +4,11 @@ import java.math.RoundingMode;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -83,9 +86,17 @@ public class ExpenseService {
         return userRepo.findAllById(userId);
     }
     @Transactional 
-    public Expense add(UserView user, long roomId, String description, BigDecimal og_cost, String currency, BigDecimal cad_cost, Long payerId, List<Long> membersId){
-        requireMember(requireRoom(roomId), user);
+    public Expense add(UserView user, Long roomId, String description, BigDecimal og_cost, String currency, BigDecimal cad_cost, Long payerId, List<Long> membersId){
         Room found = requireRoom(roomId);
+        requireMember(found, user);
+        if(roomId == null){
+            throw new IllegalArgumentException("invalid roomId");
+        }
+        if(membersId == null || membersId.isEmpty() ){
+            throw new IllegalArgumentException("Someone has to pay for this");
+        }
+        List<Long> participants = new ArrayList<>(new LinkedHashSet<>(membersId));
+
         if (currency == null || currency.isBlank()){
             throw new IllegalArgumentException("Currency must not be blank");
         }
@@ -93,9 +104,9 @@ public class ExpenseService {
             throw new IllegalArgumentException("Currency is not supported");
         }
         if (og_cost != null){
-            if (og_cost.compareTo(BigDecimal.ZERO) < 0){
-                throw new IllegalArgumentException("Cost must be a positive number.");
-            }
+            if (og_cost.signum() <= 0) {
+                throw new IllegalArgumentException("Cost must be more than zero.");
+            }           
             if (og_cost.stripTrailingZeros().scale() > 2) {
                 throw new IllegalArgumentException("Cost can have at most 2 decimal places.");
             }
@@ -106,9 +117,9 @@ public class ExpenseService {
             throw new IllegalArgumentException("Enter a cost brochacho");
         }
         if (cad_cost != null){
-            if (cad_cost.compareTo(BigDecimal.ZERO) < 0){
-                throw new IllegalArgumentException("Cost must be a positive number.");
-            }
+            if (og_cost.signum() <= 0 || cad_cost.signum() <= 0) {
+                throw new IllegalArgumentException("Cost must be more than zero.");
+            } 
             if (cad_cost.stripTrailingZeros().scale() > 2) {
                     throw new IllegalArgumentException("Cost can have at most 2 decimal places.");
             }
@@ -118,13 +129,31 @@ public class ExpenseService {
         }else {
             throw new IllegalArgumentException("Enter a cost brochacho");
         }
-        if(membersId == null || membersId.isEmpty() ){
-            throw new IllegalArgumentException("Someone has to pay for this");
-        }
-        int split = membersId.size();
+        
+        
+        int split = participants.size();
         String cleanDescription = (description == null || description.isBlank()) ? null : description.strip();
-        Expense e = new Expense(roomId, cleanDescription, currency, og_cost, cad_cost, split, payerId, membersId);
-        requireParticipantsInRoom(found, getAppUserFromIdList(membersId) , e);
+        if (cleanDescription != null && cleanDescription.length() > 1000) {
+            throw new IllegalArgumentException("Description must be 1000 characters or fewer.");
+        }
+        if(cleanDescription == null){
+            throw new IllegalArgumentException("Description must not be empty or null");
+        }
+
+        Set<Long> roomMemberIds = new HashSet<>();
+        roomMemberIds.add(found.getOwnerId());
+        for (AppUser account : userRepo.findByEmailIn(found.getMembers())) {
+            roomMemberIds.add(account.getId());
+        }
+        if (payerId == null || !roomMemberIds.contains(payerId)) {
+            throw new IllegalArgumentException("The person who paid must be in this room.");
+        }
+        if (!roomMemberIds.containsAll(participants)){
+            throw new IllegalArgumentException("everyone participating in this expense must be in the room");
+        }
+
+        Expense e = new Expense(roomId, cleanDescription, currency, og_cost, cad_cost, split, payerId, participants);
+        requireParticipantsInRoom(found, getAppUserFromIdList(participants) , e);
         return expense.save(e);
     }
     @Transactional
@@ -137,8 +166,8 @@ public class ExpenseService {
     
 
     public List<Settlement> settlementsFor(Long roomId, UserView user){
-        requireMember(requireRoom(roomId), user);
         Room found = requireRoom(roomId);
+        requireMember(found, user);
         List<Expense> expenses = expense.findByRoomId(roomId);
         if (expenses.isEmpty() || expenses == null){
             return List.of();
