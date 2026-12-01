@@ -1,5 +1,7 @@
 package com.trippact.trippact.weather;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
@@ -11,6 +13,8 @@ import com.trippact.trippact.models.RoomRepository;
 
 @Service
 public class WeatherService {
+
+    private static final Logger log = LoggerFactory.getLogger(WeatherService.class);
 
     private final RoomRepository roomRepo;
     private final GeocodeClient geocodeClient;
@@ -41,6 +45,7 @@ public class WeatherService {
         } catch (IllegalArgumentException e) {
             throw noLocation(destination);
         } catch (RestClientException e) {
+            log.warn("Open-Meteo city lookup failed", e);
             throw unavailable();
         }
 
@@ -56,10 +61,12 @@ public class WeatherService {
             weather = weatherClient.getWeather(
                     coord.latitude().toPlainString(), coord.longitude().toPlainString());
         } catch (RestClientException e) {
+            log.warn("Open-Meteo forecast request failed", e);
             throw unavailable();
         }
 
         if (weather == null || weather.daily() == null || weather.hourly() == null) {
+            log.warn("Open-Meteo returned an incomplete forecast");
             throw unavailable();
         }
         return weather;
