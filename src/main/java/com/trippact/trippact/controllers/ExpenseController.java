@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -42,7 +43,19 @@ public class ExpenseController{
             String description = data.get("description");
             BigDecimal og_cost = parseCost(data.get("amount"));
             String currency = data.get("currency");
-            BigDecimal cad_cost = !"CAD".equals(currency) ? expenseClient.convertToCAD(currency, og_cost) : og_cost;
+            BigDecimal cad_cost = null;
+            if(og_cost !=null){
+                try {
+                    cad_cost = "CAD".equals(currency) ? og_cost : expenseClient.convertToCAD(currency, og_cost);
+                } catch (RestClientException | IllegalStateException e) {
+                    // The exchange rate service is down or sent something unreadable.
+                    redirectAttributes.addFlashAttribute("expenseError",
+                            "Couldn't get the exchange rate right now. Try again in a moment.");
+                    return "redirect:/rooms/" + roomId + "#expenses-panel";
+                }
+            }
+            
+            
             Long payerId = Long.parseLong(data.get("payerId"));
             
 
